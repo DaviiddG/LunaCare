@@ -206,7 +206,7 @@ export function HistoryPage() {
                     dotColor: cfg.dotColor,
                     iconColor: cfg.iconColor,
                     icon: cfg.icon,
-                    note: log.observations || undefined,
+                    note: log.observations ? log.observations.replace('Registrado desde la cuadrícula de sólidos premium', 'Registrado desde la cuadrícula de sólidos') : undefined,
                     noteColor: cfg.noteColor,
                     noteBg: cfg.noteBg,
                     auraColor: cfg.auraColor

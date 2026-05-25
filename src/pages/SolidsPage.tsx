@@ -70,7 +70,7 @@ export function SolidsPage() {
                 baby_id: selectedBaby.id,
                 foods: selectedFoods.map(id => FOODS.find(f => f.id === id)?.name || id),
                 amount: 'Varios',
-                observations: 'Registrado desde la cuadrícula de sólidos premium'
+                observations: 'Registrado desde la cuadrícula de sólidos'
             });
             navigate('/');
         } catch (error) {
