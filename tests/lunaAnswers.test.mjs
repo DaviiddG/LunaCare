@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readIntent } from '../src/lib/lunaIntent.ts'
 import { describeLast, describeWeek, localIdea } from '../src/lib/lunaAnswers.ts'
-import { activities, completeDayAverage, dayRibbon, diaryStart, empty } from '../src/lib/journal.ts'
+import { activities, completeDayAverage, dayRibbon, diaryStart, empty, ribbonDay } from '../src/lib/journal.ts'
 
 const now = new Date(2026, 4, 20, 15, 20)
 const at = (day, hour, minute = 0) => new Date(2026, 4, day, hour, minute).toISOString()
@@ -82,5 +82,10 @@ test('la cinta de 24 horas recorta el sueño por día y no adelanta el futuro', 
   const yesterday = dayRibbon(journal, items, new Date(2026, 4, 19), now)
   assert.deepEqual(minutes(yesterday.sleeps), [[1260, 1440]])
   assert.equal(yesterday.marks.length, 3)
+  // After midnight the strip falls back to yesterday until something is recorded today.
+  const night = new Date(2026, 4, 21, 0, 25)
+  assert.equal(ribbonDay(journal, items, night).getDate(), 20)
+  assert.equal(ribbonDay(journal, items, now), now)
+  assert.equal(ribbonDay(empty, [], night), night)
   assert.equal(yesterday.now, null)
 })

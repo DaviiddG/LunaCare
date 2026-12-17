@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useJournal } from '../hooks/useJournal'
 import { useMedia } from '../hooks/useMedia'
 import { announce } from '../lib/announce'
-import { type Kind, names } from '../lib/journal'
+import { type Kind, names, ribbonDay } from '../lib/journal'
 import { LunaDayCard } from './LunaDayCard'
 import { ActivityList, Mark } from './JournalUI'
 import { DayRibbon } from './DayRibbon'
@@ -22,7 +22,7 @@ function RecentCare({ kind }: { kind: Kind }) {
   const recent = items.filter(item => item.kind === kind).slice(0, 3)
   return <section className="lc-card care-recent">
     <h2 className="lc-title">Para orientarte</h2>
-    <DayRibbon journal={journal} items={items} day={now} now={now} />
+    <DayRibbon journal={journal} items={items} day={ribbonDay(journal, items, now)} now={now} />
     {recent.length ? <ActivityList items={recent} now={now} full />
       : <p className="lc-quiet">Este será el primer registro de {names[kind].toLowerCase()}.</p>}
   </section>

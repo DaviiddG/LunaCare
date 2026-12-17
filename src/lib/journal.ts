@@ -1,4 +1,4 @@
-import { eachDayOfInterval, startOfDay } from 'date-fns'
+import { eachDayOfInterval, startOfDay, subDays } from 'date-fns'
 
 export const kinds = ['sleep', 'diet', 'bottle', 'diapers', 'solids'] as const
 export type Kind = typeof kinds[number]
@@ -118,6 +118,16 @@ export function dayRibbon({ sleeps }: Journal, items: Activity[], day: Date, now
     .map(({ id, kind, time, detail }) => ({ id, kind, time, detail, at: clock(time) }))
     .sort((a, b) => a.time - b.time)
   return { sleeps: blocks, marks, now: now.getTime() >= open && now.getTime() < close ? clock(now.getTime()) : null }
+}
+
+// Just after midnight today has nothing to show yet. Yesterday is the useful context until it does.
+export function ribbonDay(journal: Journal, items: Activity[], now: Date) {
+  const recorded = (day: Date) => {
+    const { sleeps, marks } = dayRibbon(journal, items, day, now)
+    return sleeps.length + marks.length > 0
+  }
+  const yesterday = subDays(now, 1)
+  return !recorded(now) && recorded(yesterday) ? yesterday : now
 }
 
 export function diaryStart({ sleeps }: Journal, items: Activity[]) {

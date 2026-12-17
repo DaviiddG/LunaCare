@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type PointerEvent } from 'react'
-import { format } from 'date-fns'
+import { format, isSameDay, subDays } from 'date-fns'
 import { MoonStar, Sun } from 'lucide-react'
 import { dayRibbon, formatMinutes, names, type Activity, type Journal, type RibbonMark, type RibbonSleep } from '../lib/journal'
 import './day-ribbon.css'
@@ -21,6 +21,7 @@ export function DayRibbon({ journal, items, day, now }: Props) {
   const { sleeps, marks, now: current } = dayRibbon(journal, items, day, now)
   const meals = marks.filter(mark => mark.kind !== 'diapers')
   const changes = marks.filter(mark => mark.kind === 'diapers')
+  const title = 'Ritmo ' + (current !== null ? 'de hoy' : isSameDay(day, subDays(now, 1)) ? 'de ayer' : 'del día')
   const summary = [count(sleeps.length, 'sueño', 'sueños'), count(meals.length, 'comida', 'comidas'),
     count(changes.length, 'pañal', 'pañales')].join(', ')
 
@@ -42,11 +43,11 @@ export function DayRibbon({ journal, items, day, now }: Props) {
     <i key={mark.id} className={'ribbon-dot lc-' + mark.kind} data-active={active?.lane === lane && active.id === mark.id}
       style={{ left: percent(mark.at), '--step': index } as CSSProperties} />)
 
-  return <div className="ribbon" role="img" aria-label={'Ritmo del día en 24 horas: ' + summary + '.'}
+  return <div className="ribbon" role="img" aria-label={title + ' en 24 horas: ' + summary + '.'}
     onPointerLeave={() => setActive(undefined)}>
     <p className="ribbon-readout" aria-hidden="true">
       {active ? <><b>{active.clock}</b>{active.label}</>
-        : current !== null ? <><b>{hour(now.getTime())}</b>Ritmo de hoy</> : 'Ritmo del día'}
+        : <>{current !== null && <b>{hour(now.getTime())}</b>}{title}</>}
     </p>
     <div className="ribbon-lanes" aria-hidden="true" data-today={current !== null}
       style={{ '--now': current ?? 1 } as CSSProperties}>

@@ -5,7 +5,7 @@ import { es } from 'date-fns/locale'
 import { useBabies } from '../hooks/useBabies'
 import { useJournal } from '../hooks/useJournal'
 import { WeekChart } from '../components/WeekChart'
-import { kinds, names, formatMinutes, since, reportDays } from '../lib/journal'
+import { kinds, names, formatMinutes, since, reportDays, ribbonDay } from '../lib/journal'
 import { preferences } from '../lib/demo'
 import { ActivityList, Mark, Retry } from '../components/JournalUI'
 import { WeatherCard } from '../components/WeatherCard'
@@ -67,7 +67,7 @@ export function Dashboard() {
         </div>
         {error ? <Retry retry={retry} /> : loading ? <p className="lc-quiet" role="status">Cargando registros…</p> :
           items.length ? <>
-            <DayRibbon journal={journal} items={items} day={now} now={now} />
+            <DayRibbon journal={journal} items={items} day={ribbonDay(journal, items, now)} now={now} />
             <ActivityList items={items.slice(0, 3)} now={now} />
           </> :
             <div className="journal-empty"><BookHeart aria-hidden="true" />
