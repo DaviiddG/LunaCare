@@ -22,6 +22,8 @@ Toca el nombre del bebé para cambiar de perfil. Puedes registrar sueño, lactan
 
 El historial muestra las cinco categorías del panel y permite filtrarlas. Reportes permite revisar semanas y meses anteriores. En Luna, prueba «Resumen de hoy» o «Fórmula 90 ml». Cada propuesta requiere confirmación para guardarse.
 
+En una cuenta, Luna distingue saludos y comandos de las preguntas generales. Si una pregunta necesita Gemini, el texto se conserva como borrador hasta pulsar «Enviar a Gemini». También puedes entrar con «Preguntar a Gemini». Ese modo se mantiene hasta volver a Bitácora o cerrar el chat. Cada consulta es independiente.
+
 ## Clima para el paseo
 
 Elige una ciudad para consultar la temperatura, la probabilidad de precipitación y las seis horas siguientes. La demo empieza en Bogotá. En otros modos no se consulta el clima hasta elegir ciudad. El buscador envía el texto al servicio de geocodificación y el pronóstico utiliza las coordenadas de la ciudad. No se solicita ubicación precisa ni se adjuntan registros del bebé. Puedes quitar la ciudad desde el selector.

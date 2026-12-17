@@ -129,3 +129,16 @@
 .luna-settings-avatar > div { display:flex; gap:8px; flex-wrap:wrap; }
 .luna-settings-avatar img { width:76px; height:76px; object-fit:cover; border-radius:50%; }
 .luna-settings-footer .luna-chat-error { margin:0; }
+
+.luna-chat-quick .luna-mode-toggle { background:var(--luna-tint); color:var(--luna-purple); border-color:transparent; font-weight:750 }
+.luna-review { display:flex; align-items:center; gap:12px; justify-content:space-between; color:var(--luna-ink); font-size:13px; padding:11px 14px; border-radius:15px; background:var(--luna-tint); margin-bottom:10px }
+.luna-review button { flex:none; font-size:13px; min-height:42px }
+@media (max-width:540px) {
+  .luna-review { flex-direction:column; gap:8px; align-items:stretch }
+  .luna-chat-quick { gap:5px }
+  .luna-chat-quick button { padding-inline:9px }
+  .luna-chat-footer .luna-composer-hint { font-size:12px }
+}
+@media (max-height:570px) {
+  .luna-chat-footer { max-height:60dvh; overflow-y:auto }
+}

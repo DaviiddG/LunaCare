@@ -22,6 +22,7 @@ export function HistoryPage() {
     grouped.get(date)!.push(row)
   }
   return <div className="lc-history">
+    <div className="history-controls">
     <Link to="/" className="lc-text"><ArrowLeft size={16} />Volver al inicio</Link>
     <h1>Historial de {selectedBaby?.name}</h1>
     <div role="group" aria-label="Filtrar actividades" className="lc-filter">
@@ -29,6 +30,8 @@ export function HistoryPage() {
         {kind === 'all' ? 'Todo' : names[kind]}
       </button>)}
     </div>
+    </div>
+    <div className="history-results">
     {error ? <Retry retry={retry} /> : loading ? <p className="lc-quiet" role="status">Cargando registros…</p> :
       !rows.length && <p className="lc-quiet">No hay registros para esta selección.</p>}
     {Array.from(grouped, ([day, entries]) => <section className="lc-card" key={day}>
@@ -36,5 +39,6 @@ export function HistoryPage() {
       <ActivityList items={entries} now={now} full />
     </section>)}
     {limit < rows.length && <button className="lc-button mx-auto" onClick={() => setLimit(limit + 30)}>Ver más registros</button>}
+    </div>
   </div>
 }

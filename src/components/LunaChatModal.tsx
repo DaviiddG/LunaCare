@@ -53,6 +53,7 @@ function Conversation({ userId, babyId, name, onClose }: {
     const [input, setInput] = useState('');
     const [image, setImage] = useState<Picture | null>(null);
     const [consult, setConsult] = useState(false);
+    const [review, setReview] = useState(false);
     const [pending, setPending] = useState<Proposal | null>(null);
     const [loading, setLoading] = useState(!!babyId && !!userId);
     const [settings, setSettings] = useState(false);
@@ -97,7 +98,7 @@ function Conversation({ userId, babyId, name, onClose }: {
 
     useEffect(() => {
         if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-    }, [messages, pending, loading, error]);
+    }, [messages, pending, loading, error, review, consult]);
 
     async function append(role: Message['role'], content: string, preview?: string) {
         if (!babyId || controller.current?.signal.aborted) return;
@@ -107,10 +108,19 @@ function Conversation({ userId, babyId, name, onClose }: {
         if (!result || result.error) setNotice('No se pudieron guardar todos los mensajes de esta conversación.');
     }
 
-    async function send(question?: string) {
+    async function send(question?: string, approved = false) {
         if (disabled || busy.current || !babyId || !controller.current || listening) return;
+        if (review && !approved) return;
         const text = question || input.trim();
         if (!text && !image) return;
+        const intent = readIntent(text);
+        if (!consult && !isDemo && 'general' in intent) {
+            // Preserve the draft. Switching the composer alone never calls an external service.
+            setConsult(true);
+            setReview(true);
+            setError('');
+            return;
+        }
         busy.current = true;
         setLoading(true);
         setError('');
@@ -119,25 +129,26 @@ function Conversation({ userId, babyId, name, onClose }: {
         try {
             const content = text || 'Describe la imagen adjunta.';
             if (consult && !isDemo) {
-                // This mode is an explicit opt-in for the current message only.
+                // Stay in chat until the user switches back or closes Luna. Send only this message.
                 const { askGemini } = await import('../lib/gemini');
                 const reply = await askGemini(content, image, AbortSignal.any([signal, AbortSignal.timeout(40000)]));
                 if (signal.aborted) return;
                 await append('user', content, image?.preview);
                 await append('assistant', reply);
-                setConsult(false);
+                setReview(false);
                 setImage(null);
                 return;
             }
             await append('user', content);
             if (signal.aborted) return;
-            const intent = readIntent(content);
             if ('summary' in intent) {
                 const date = intent.yesterday ? subDays(new Date(), 1) : new Date();
                 const lines = await lunaDay(babyId, intent.summary, date);
                 await append('assistant', (activeTone ? '¡Vamos al resumen! ' : '') + (intent.yesterday ? 'Ayer' : 'Hoy') + ' con ' + name + '\n' + lines);
             } else if ('proposal' in intent) {
                 setPending(intent.proposal);
+            } else if ('general' in intent) {
+                await append('assistant', 'Aquí puedo consultar tu diario y preparar registros. Para preguntas generales con Gemini, inicia sesión en una cuenta de LunaCare.');
             } else {
                 await append('assistant', intent.answer);
             }
@@ -178,6 +189,9 @@ function Conversation({ userId, babyId, name, onClose }: {
         const result = await dbHelpers.deleteAiConversations(babyId).catch(() => null);
         if (result && !result.error) {
             setMessages([]);
+            setConsult(false);
+            setReview(false);
+            setImage(null);
             setError('');
             setNotice('');
         } else setError('No pude borrar esta conversación. Inténtalo de nuevo.');
@@ -288,10 +302,15 @@ function Conversation({ userId, babyId, name, onClose }: {
                         <button disabled={disabled} onClick={() => send('Ayuda')}>Ejemplos</button>
                     </>}
                     {!isDemo && <button disabled={loading || listening} onClick={() => {
-                        setConsult(!consult); setImage(null); setInput(''); setError('');
-                    }}>{consult ? 'Volver a la bitácora' : 'Preguntar a Gemini'}</button>}
+                        setConsult(!consult); setImage(null); setReview(false); setError('');
+                    }} className="luna-mode-toggle">{consult ? <NotebookPen size={15} /> : <Sparkles size={15} />}
+                        {consult ? 'Volver a la bitácora' : 'Preguntar a Gemini'}</button>}
                 </div>}
-                {consult && <p className="luna-composer-hint">Gemini recibe esta pregunta y su adjunto. En el nivel gratuito, Google puede revisarlos para mejorar sus modelos. No envíes datos personales, de salud ni fotos de personas.</p>}
+                {review && <div className="luna-review" role="status">
+                    <span>Es una pregunta general. Revisa el texto antes de compartirlo con Gemini.</span>
+                    <button type="button" className="luna-chat-primary" disabled={disabled || listening || !input.trim()} onClick={() => send(undefined, true)}>Enviar a Gemini</button>
+                </div>}
+                {consult && <p className="luna-composer-hint">Gemini recibe solo el mensaje que envíes y su adjunto. Google puede revisarlos en el nivel gratuito. Evita datos personales, de salud y fotos de personas.</p>}
                 {image && consult && <div className="luna-attachment">
                     <img src={image.preview} alt="Adjunto" /><span>{image.name}</span>
                     <button disabled={loading} className="luna-chat-icon" onClick={() => setImage(null)} aria-label="Quitar imagen"><X size={18} /></button>
@@ -308,7 +327,7 @@ function Conversation({ userId, babyId, name, onClose }: {
                         </button>
                     </>}
                     <textarea aria-label="Mensaje para Luna" maxLength={4000} rows={2} value={input}
-                        placeholder={consult ? 'Pregunta general…' : 'Escribe “Durmió 45 minutos”…'}
+                        placeholder={consult ? 'Pregunta a Gemini…' : 'Saluda, pregunta por hoy o anota un cuidado…'}
                         disabled={disabled} onChange={e => setInput(e.target.value)}
                         onKeyDown={e => {
                             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -316,7 +335,7 @@ function Conversation({ userId, babyId, name, onClose }: {
                                 if (!listening) void send();
                             }
                         }} />
-                    <button disabled={disabled || listening || (!input.trim() && !image)} className="luna-chat-send" aria-label="Enviar mensaje"><ArrowUp size={22} /></button>
+                    <button disabled={review || disabled || listening || (!input.trim() && !image)} className="luna-chat-send" aria-label="Enviar mensaje"><ArrowUp size={22} /></button>
                 </form>
                 <p className="luna-chat-footnote">
                     {isDemo ? isLocal ? 'Esta conversación se guarda en este navegador.' : 'Demo con datos de ejemplo. Las respuestas se calculan en este dispositivo.'

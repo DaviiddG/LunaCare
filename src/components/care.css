@@ -64,3 +64,18 @@
   .care-options > div { gap: 5px }
   .care-foods button { font-size: 11px }
 }
+
+@media (min-width:960px) {
+  .lc-care .care-wrap {
+    width:min(89%,1680px); display:grid; align-items:start;
+    grid-template-columns:minmax(0,.82fr) minmax(0,1.15fr); grid-template-rows:auto auto auto 1fr;
+    column-gap:clamp(34px,5vw,122px); padding-top:clamp(34px,8vh,110px);
+  }
+  .care-wrap > .lc-row,.care-wrap > h1,.care-wrap > a { grid-column:1 }
+  .care-wrap > h1 { font-size:clamp(38px,3.7vw,75px); margin:30px 0 24px; letter-spacing:-.045em }
+  .care-wrap > a { padding:clamp(18px,1.55vw,36px) }
+  .care-wrap > form.lc-card { grid-column:2; grid-row:1/5; padding:clamp(26px,2.4vw,57px); border-radius:26px }
+  .care-wrap > .lc-row .lc-mark { width:54px; height:54px }
+  .care-wrap .care-fields { gap:clamp(22px,2vw,40px) }
+  .care-wrap .care-fields :is(label,legend) { font-size:clamp(14px,1vw,18px) }
+}

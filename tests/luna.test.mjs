@@ -102,3 +102,23 @@ test('los fallos de red y cuotas se informan sin reenviar errores del proveedor'
         assert.ok(!response.data.error.includes('información interna'));
     }
 });
+
+test('Luna reconoce saludos, conversación y ayuda sin repetir la guía de registros', () => {
+    for (const greeting of ['hey', '¡Hola, Luna!', 'Buenos días', 'holaaa', 'Hola, ¿cómo estás?']) {
+        assert.match(readIntent(greeting).answer, /¡Hola!/)
+        assert.doesNotMatch(readIntent(greeting).answer, /Fórmula/)
+    }
+    assert.match(readIntent('Gracias, Luna').answer, /gusto/)
+    assert.match(readIntent('¿Quién eres?').answer, /asistente/)
+    assert.match(readIntent('Ayuda').answer, /Fórmula/)
+    assert.match(readIntent('Resumen de la semana').answer, /Reportes/)
+})
+
+test('las preguntas abiertas requieren revisión y quedan separadas de la bitácora', () => {
+    for (const prompt of ['Dame 3 ideas para organizar los pañales', '¿Qué llevo al parque hoy?', '¿Cómo puedo preparar la salida?', 'Busco ideas para un paseo']) {
+        assert.deepEqual(readIntent(prompt), { general: true })
+    }
+    assert.deepEqual(readIntent('¿Cuántos pañales cambió ayer?'), { summary:'diapers', yesterday:true })
+    assert.ok(readIntent('Durmió 1 hora').proposal)
+    assert.ok(!readIntent('No durmió 1 hora').proposal)
+})

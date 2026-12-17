@@ -1,40 +1,20 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  addMonths, addWeeks, eachDayOfInterval, endOfMonth, endOfWeek, format,
-  isSameDay, startOfDay, startOfMonth, startOfWeek,
+  addMonths, addWeeks, endOfMonth, endOfWeek, format,
+  isSameDay, startOfMonth, startOfWeek,
 } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { ArrowRight, ChevronLeft, ChevronRight, Droplets, MoonStar, Utensils } from 'lucide-react'
 import { useBabies } from '../hooks/useBabies'
 import { useJournal } from '../hooks/useJournal'
 import { Retry } from '../components/JournalUI'
-import { formatMinutes, names, sleepMinutesOn, type Activity, type Journal } from '../lib/journal'
+import { formatMinutes, names, reportDays, type Day } from '../lib/journal'
 import './reports.css'
 
 type Period = 'Semana' | 'Mes'
-type Day = { date: Date; sleep: number; diet: number; bottle: number; solids: number; diapers: number }
 const week = { weekStartsOn: 1 } as const
 const dateRange = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
-
-function reportDays(start: Date, end: Date, now: Date, journal: Journal, items: Activity[]) {
-  // Sleep can straddle two days. Other events belong to a single local day.
-  const cutoff = Math.min(end.getTime(), now.getTime())
-  const sleeps = journal.sleeps.filter(row =>
-    Date.parse(row.end_time) > start.getTime() && Date.parse(row.start_time) <= cutoff
-  ).map(row => Date.parse(row.end_time) > now.getTime() ? { ...row, end_time: now.toISOString() } : row)
-
-  const days: Day[] = eachDayOfInterval({ start, end }).map(date => ({
-    date, sleep: sleepMinutesOn(sleeps, date), diet: 0, bottle: 0, solids: 0, diapers: 0,
-  }))
-  const byDate = new Map(days.map(day => [day.date.getTime(), day]))
-  for (const { kind, time } of items) {
-    if (kind === 'sleep' || time < start.getTime() || time > cutoff) continue
-    const day = byDate.get(startOfDay(time).getTime())
-    if (day) day[kind]++
-  }
-  return days
-}
 
 function Bars({ days, field, now }: { days: Day[]; field: 'sleep' | 'diapers'; now: Date }) {
   const max = Math.max(...days.map(day => day[field]))

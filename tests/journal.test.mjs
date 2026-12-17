@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { activities, empty, formatMinutes, sleepMinutesOn, since } from '../src/lib/journal.ts'
+import { activities, empty, formatMinutes, reportDays, sleepMinutesOn, since } from '../src/lib/journal.ts'
 
 test('el sueño se reparte entre los dos días y no se suma dos veces', () => {
   const logs = [
@@ -28,4 +28,21 @@ test('tiempos legibles', () => {
   assert.equal(formatMinutes(0), '0 min')
   assert.equal(since(0, 7500000), 'Hace 2 h 5 min')
   assert.equal(since(0, 30000), 'Ahora')
+})
+
+test('el gráfico y los reportes cuentan siete días locales, sin anticipar registros futuros', () => {
+  const journal = { ...empty, sleeps: [{ start_time:'2026-06-09T23:00', end_time:'2026-06-10T02:30' }] }
+  const add = (kind, time) => ({ kind, time: new Date(time).getTime() })
+  const now = new Date('2026-06-10T01:00')
+  const days = reportDays(new Date('2026-06-04T00:00'), now, now, journal, [
+    add('diapers','2026-06-03T23:59'), add('bottle','2026-06-04T00:00'),
+    add('diet','2026-06-10T00:59'), add('solids','2026-06-10T01:01'),
+  ])
+  assert.equal(days.length, 7)
+  assert.equal(days[0].bottle, 1)
+  assert.equal(days[5].sleep, 60)
+  assert.equal(days[6].sleep, 60)
+  assert.equal(days[6].diet, 1)
+  assert.equal(days[6].solids, 0)
+  assert.equal(days.reduce((sum, day) => sum + day.diapers, 0), 0)
 })

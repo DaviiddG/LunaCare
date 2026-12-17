@@ -1,47 +1,38 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarDays, Check, ChevronDown, MoonStar, Plus } from 'lucide-react'
-import { differenceInCalendarDays, differenceInMonths, format, isSameDay, parseISO } from 'date-fns'
+import { Link, useOutletContext } from 'react-router-dom'
+import { ArrowRight, CalendarDays, ChevronDown, MoonStar, Plus, BookHeart } from 'lucide-react'
+import { format, startOfDay, subDays } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useBabies } from '../hooks/useBabies'
 import { useJournal } from '../hooks/useJournal'
-import { getBabyAvatarUrl, babyAvatarUrl } from '../lib/utils'
-import { kinds, names, formatMinutes, since, sleepMinutesOn } from '../lib/journal'
+import { WeekChart } from '../components/WeekChart'
+import { kinds, names, formatMinutes, since, reportDays } from '../lib/journal'
 import { preferences } from '../lib/demo'
-import { ActivityList, Dialog, Mark, Retry } from '../components/JournalUI'
+import { ActivityList, Mark, Retry } from '../components/JournalUI'
 import { WeatherCard } from '../components/WeatherCard'
 import './journal.css'
-
-function age(birth: string, now: Date) {
-  const date = parseISO(birth)
-  const days = differenceInCalendarDays(now, date)
-  if (!Number.isFinite(days) || days < 0) return ''
-  const months = differenceInMonths(now, date)
-  if (!months) return days === 0 ? 'Recién nacido' : days === 1 ? '1 día' : days + ' días'
-  if (months < 24) return months === 1 ? '1 mes' : months + ' meses'
-  return Math.floor(months / 12) + ' años'
-}
+import './dashboard.css'
 
 export function Dashboard() {
-  const { babies, selectedBaby, setSelectedBaby } = useBabies()
+  const { selectedBaby } = useBabies()
   const { journal, items, now, loading, error, retry } = useJournal()
-  const [pick, setPick] = useState(false)
+  const { openProfiles } = useOutletContext<{ openProfiles: () => void }>()
   if (!selectedBaby) return null
   const { name, id } = selectedBaby
-  const today = items.filter(row => isSameDay(row.time, now))
-  const feeds = today.filter(row => row.kind === 'diet' || row.kind === 'bottle').length
-  const diapers = today.filter(row => row.kind === 'diapers').length
+  const days = reportDays(startOfDay(subDays(now, 6)), now, now, journal, items)
+  const today = days[6]
+  const feeds = today.diet + today.bottle
+  const diapers = today.diapers
   const sleepStart = preferences.getItem('sleep_start_' + id)
   const stats = [
-    [formatMinutes(sleepMinutesOn(journal.sleeps, now)), 'de sueño'],
+    [formatMinutes(today.sleep), 'de sueño'],
     [feeds, feeds === 1 ? 'toma' : 'tomas'],
     [diapers, diapers === 1 ? 'pañal' : 'pañales'],
   ]
-  return <>
-    <section className="lc-day" aria-label="Resumen de hoy">
+  return <div className="daily-board">
+    <section className="lc-day" key={id} aria-label="Resumen de hoy">
       <img src="/nightlight.svg" alt="" className="lc-nightlight" />
       <div className="lc-date"><CalendarDays size={16} /><span className="lc-long-date">{format(now, "EEEE, d 'de' MMMM", { locale: es })}</span><span className="lc-short-date">{format(now, "EEE, d MMM", { locale: es })}</span></div>
-      <h1>El día de <button aria-label={'Cambiar perfil de ' + name} aria-haspopup="dialog" onClick={() => setPick(true)}>
+      <h1>El día de <button aria-label={'Cambiar perfil de ' + name} aria-haspopup="dialog" onClick={openProfiles}>
         <span>{name}</span><ChevronDown size={24} /></button></h1>
       <div className="lc-totals">
         {stats.map(([value, label]) => <div key={label}>
@@ -61,34 +52,25 @@ export function Dashboard() {
           const running = kind === 'sleep' && sleepStart
           return <Link key={kind} to={'/' + kind} className={'lc-action lc-' + kind}>
             <Mark kind={kind} />
-            <span><b>{names[kind]}</b><small>{running ? 'En curso' : error || loading ? '—' : recent ? since(recent.time, +now) : 'Sin registros'}</small></span>
+            <span><b>{names[kind]}</b><small>{running ? 'En curso' : error || loading ? '—' : recent ? since(recent.time, +now).replace(/(\d+) h (\d+) min/, '$1h $2m') : 'Sin registros'}</small></span>
             <Plus aria-hidden size={18} />
           </Link>
         })}
       </div>
     </section>
 
-    <div className="lc-columns">
-      <section className="lc-card">
+    <section className="lc-card recent-care">
         <div className="lc-row">
           <h2 className="lc-title">Actividad reciente</h2>
           <Link className="lc-text" to="/history">Ver todo <ArrowRight size={16} /></Link>
         </div>
         {error ? <Retry retry={retry} /> : loading ? <p className="lc-quiet" role="status">Cargando registros…</p> :
           items.length ? <ActivityList items={items.slice(0, 4)} now={now} /> :
-            <p className="lc-quiet">Aquí verás los últimos cuidados de {name}. Elige una actividad arriba para empezar.</p>}
+            <div className="journal-empty"><BookHeart aria-hidden="true" />
+              <h3>Aún no hay actividades</h3><p>Elige un cuidado para empezar el diario de {name}.</p>
+            </div>}
       </section>
-      <WeatherCard />
-    </div>
-    {pick && <Dialog title="Perfiles" close={() => setPick(false)}>
-      <div className="lc-options">{babies.map(baby =>
-        <button key={baby.id} aria-pressed={id === baby.id} onClick={() => { setSelectedBaby(baby); setPick(false) }}>
-          <img src={getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)} alt="" onError={e => { e.currentTarget.src = babyAvatarUrl(baby.name, baby.gender) }} />
-          <span className="flex-1">{baby.name}<small>{age(baby.birth_date, now)}</small></span>
-          {id === baby.id && <Check size={18} />}
-        </button>)}
-      </div>
-      <Link className="lc-button" to="/add-baby"><Plus size={18} />Añadir bebé</Link>
-    </Dialog>}
-  </>
+    <WeatherCard />
+    {!loading && !error && <WeekChart days={days} />}
+  </div>
 }

@@ -1,3 +1,5 @@
+import { eachDayOfInterval, startOfDay } from 'date-fns'
+
 export const kinds = ['sleep', 'diet', 'bottle', 'diapers', 'solids'] as const
 export type Kind = typeof kinds[number]
 export const names: Record<Kind, string> = {
@@ -70,4 +72,25 @@ export function since(time: number, now: number) {
   if (!minutes) return 'Ahora'
   if (minutes >= 1440) return 'Hace ' + (minutes < 2880 ? '1 día' : Math.floor(minutes / 1440) + ' días')
   return 'Hace ' + formatMinutes(minutes)
+}
+
+export type Day = { date: Date; sleep: number; diet: number; bottle: number; solids: number; diapers: number }
+
+export function reportDays(start: Date, end: Date, now: Date, journal: Journal, items: Activity[]) {
+  // Sleep can straddle two days. Other events belong to a single local day.
+  const cutoff = Math.min(end.getTime(), now.getTime())
+  const sleeps = journal.sleeps.filter(row =>
+    Date.parse(row.end_time) > start.getTime() && Date.parse(row.start_time) <= cutoff
+  ).map(row => Date.parse(row.end_time) > now.getTime() ? { ...row, end_time: now.toISOString() } : row)
+
+  const days: Day[] = eachDayOfInterval({ start, end }).map(date => ({
+    date, sleep: sleepMinutesOn(sleeps, date), diet: 0, bottle: 0, solids: 0, diapers: 0,
+  }))
+  const byDate = new Map(days.map(day => [day.date.getTime(), day]))
+  for (const { kind, time } of items) {
+    if (kind === 'sleep' || time < start.getTime() || time > cutoff) continue
+    const day = byDate.get(startOfDay(time).getTime())
+    if (day) day[kind]++
+  }
+  return days
 }

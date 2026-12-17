@@ -12,7 +12,9 @@ import type { Baby } from '../contexts/BabiesContext';
 import { useNavigate } from 'react-router-dom';
 import { Dialog } from '../components/JournalUI';
 import { AnimatedThemeToggler } from '../components/AnimatedThemeToggler';
-import { babyAvatarUrl, getBabyAvatarUrl } from '../lib/utils';
+import { BabyAvatar, GenderChoice } from '../components/BabyAvatar';
+import { customBabyPhoto } from '../lib/utils';
+import './profile.css';
 
 type BabyForm = {
     id: string;
@@ -133,7 +135,7 @@ export function SettingsPage() {
 
     return (
         <div className="bg-[#f8f8fd] dark:bg-[#13131f] text-[#292644] dark:text-slate-100 min-h-screen pb-28 font-['Plus_Jakarta_Sans',sans-serif]">
-            <main className="max-w-xl mx-auto px-4 pt-5 space-y-5">
+            <main className="family-settings">
                 <header>
                     <button className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline"
                         onClick={() => navigate('/')}>
@@ -181,7 +183,7 @@ export function SettingsPage() {
                 </section>
 
                 {/* Baby Profile Management */}
-                <section>
+                <section className="family-babies">
                     <div className="flex justify-between items-center mb-1">
                         <h2 className="font-bold text-base">Perfiles de bebé</h2>
                         <button className="inline-flex items-center gap-1 h-11 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline" onClick={() => navigate('/add-baby')}>
@@ -202,16 +204,8 @@ export function SettingsPage() {
                                     className="flex items-center p-4 gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
                                     onClick={() => editBaby(baby, { expanded: !baby.expanded })}
                                 >
-                                    <div className="w-12 h-12 rounded-lg bg-[#a8e6cf]/20 flex items-center justify-center overflow-hidden">
-                                        <img
-                                            src={getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)}
-                                            alt="Avatar"
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                                e.currentTarget.onerror = null;
-                                                e.currentTarget.src = babyAvatarUrl(baby.name, baby.gender);
-                                            }}
-                                        />
+                                    <div className="w-12 h-12 shrink-0">
+                                        <BabyAvatar photo={baby.imagePreview || baby.avatar_url} gender={baby.gender} />
                                     </div>
                                     <div className="flex-1 min-w-0 break-words">
                                         <p className="font-semibold text-slate-900 dark:text-slate-100">Perfil de {baby.name || 'Bebé'}</p>
@@ -231,28 +225,23 @@ export function SettingsPage() {
                                                     id={`file-upload-${baby.id}`}
                                                     onChange={(e) => handleFileChange(baby, e)}
                                                 />
-                                                <div
-                                                    onClick={() => document.getElementById(`file-upload-${baby.id}`)?.click()}
-                                                    className="w-24 h-24 rounded-full bg-slate-100 dark:bg-slate-800 border-4 border-white dark:border-slate-700 shadow-md flex items-center justify-center overflow-hidden cursor-pointer group hover:opacity-90 transition-opacity"
-                                                >
-                                                    <img
-                                                        src={baby.imagePreview || getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)}
-                                                        alt="Vista previa"
-                                                        className="w-full h-full object-cover"
-                                                        onError={(e) => {
-                                                            e.currentTarget.onerror = null;
-                                                            e.currentTarget.src = babyAvatarUrl(baby.name, baby.gender);
-                                                        }}
-                                                    />
+                                                <div className="family-face">
+                                                    <BabyAvatar photo={baby.imagePreview || baby.avatar_url} gender={baby.gender} animate />
                                                 </div>
                                                 <button
                                                     onClick={() => document.getElementById(`file-upload-${baby.id}`)?.click()}
                                                     aria-label="Cambiar foto del bebé"
-                                                    className="absolute bottom-0 right-0 bg-[#6854c6] text-white w-8 h-8 rounded-full border-4 border-white dark:border-slate-800 flex items-center justify-center shadow-lg active:scale-90 transition-transform"
+                                                    className="absolute inset-0 rounded-full text-white cursor-pointer"
                                                 >
-                                                    <Pencil size={14} />
+                                                    <span className="absolute bottom-0 right-0 grid place-items-center rounded-full border-2 border-white w-9 h-9 bg-[#6854c6]"><Pencil size={15} /></span>
                                                 </button>
                                             </div>
+                                            {(baby.imagePreview || customBabyPhoto(baby.avatar_url)) && <button
+                                                className="lc-text" type="button" onClick={() => {
+                                                    const field = document.getElementById(`file-upload-${baby.id}`) as HTMLInputElement;
+                                                    field.value = '';
+                                                    editBaby(baby, { avatar_url: '', imagePreview: null, imageFile: null, saved: false });
+                                                }}>Usar avatar ilustrado</button>}
                                         </div>
                                         <div>
                                             <label htmlFor={"name-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Nombre</label>
@@ -263,7 +252,7 @@ export function SettingsPage() {
                                                 className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                             />
                                         </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 gap-4">
                                             <div>
                                                 <label htmlFor={"birth_date-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Fecha de nacimiento</label>
                                                 <input
@@ -274,19 +263,7 @@ export function SettingsPage() {
                                                     className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                                 />
                                             </div>
-                                            <div>
-                                                <label htmlFor={"gender-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Género</label>
-                                                <select
-                                                    id={"gender-" + baby.id} value={baby.gender}
-                                                    onChange={e => editBaby(baby, { gender: e.target.value, saved: false })}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
-                                                >
-                                                    <option value="">Seleccionar...</option>
-                                                    <option value="niña">Niña</option>
-                                                    <option value="niño">Niño</option>
-                                                    <option value="otro">Otro</option>
-                                                </select>
-                                            </div>
+                                            <GenderChoice value={baby.gender} onChange={gender => editBaby(baby, { gender, saved: false })} />
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>

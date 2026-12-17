@@ -1,15 +1,15 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { ArrowLeft, Camera, HardDrive, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, HardDrive, LoaderCircle, Star } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useBabies } from '../hooks/useBabies';
 import { dbHelpers } from '../lib/db';
 import { isDemo, isLocal, exitDemo } from '../lib/demo';
 import { compactAvatar } from '../lib/avatar';
-import { babyAvatarUrl } from '../lib/utils';
-
-const inputStyle = 'mt-2 w-full min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 h-12 text-base font-medium focus:border-[#6854c6] focus:outline-none focus:ring-2 focus:ring-[#6854c6]/20';
+import { BabyAvatar, GenderChoice } from '../components/BabyAvatar';
+import { Brand } from '../components/Brand';
+import './profile.css';
 
 export function AddBabyPage() {
     const { user } = useAuth();
@@ -68,72 +68,67 @@ export function AddBabyPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#f8f8fd] dark:bg-[#13131f] text-[#292644] dark:text-slate-100 px-4 py-6 sm:py-10 font-['Plus_Jakarta_Sans',sans-serif]">
-            <div className="max-w-lg mx-auto">
-                <button
-                    type="button"
-                    className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline"
-                    onClick={() => firstLocal ? exitDemo() : navigate(babies.length ? '/' : '/settings')}
-                >
-                    <ArrowLeft size={18} aria-hidden="true" />
-                    {firstLocal ? 'Volver al acceso' : babies.length ? 'Volver al inicio' : 'Configuración'}
-                </button>
-                <form onSubmit={handleSave} className="mt-3 p-5 sm:p-8 bg-white dark:bg-slate-900 rounded-[20px] shadow-sm">
-                    <h1 className="text-[26px] font-bold tracking-tight">{babies.length ? 'Añadir bebé' : 'Crea el perfil de tu bebé'}</h1>
-                    <p className="text-sm leading-6 text-[#69677e] dark:text-slate-300 mt-1">
-                        Solo necesitas el nombre y la fecha de nacimiento.
-                    </p>
-                    <div className="flex items-center gap-4 my-6">
-                        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" ref={fileInputRef} onChange={previewPhoto} />
-                        <img className="w-20 h-20 rounded-full object-cover" src={imagePreview || babyAvatarUrl(name, gender)} alt="" />
-                        <div>
-                            <button type="button" onClick={() => fileInputRef.current?.click()}
-                                className="flex items-center gap-2 min-h-11 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline">
-                                <Camera size={18} aria-hidden="true" /> {imagePreview ? 'Cambiar foto' : 'Añadir foto'}
-                            </button>
-                            {imagePreview && <button type="button" className="text-sm underline" onClick={() => {
-                                if (fileInputRef.current) fileInputRef.current.value = '';
-                                setImagePreview('');
-                            }}>Quitar foto</button>}
-                        </div>
+        <main className="profile-page">
+            <div className="profile-stage">
+                <header>
+                    <Brand />
+                    <button className="lc-text" type="button"
+                        onClick={() => firstLocal ? exitDemo() : navigate(babies.length ? '/' : '/settings')}>
+                        <ArrowLeft size={17} />
+                        {firstLocal ? 'Volver al acceso' : babies.length ? 'Volver al inicio' : 'Configuración'}
+                    </button>
+                </header>
+                <div className="profile-preview">
+                    <div className="profile-orbit">
+                        <Star aria-hidden="true" /><Star aria-hidden="true" /><Star aria-hidden="true" />
+                        <BabyAvatar photo={imagePreview} gender={gender} animate />
                     </div>
-                    <div className="grid grid-cols-2 gap-4 text-sm font-semibold">
-                        <label className="col-span-2">Nombre o apodo
-                            <input type="text" value={name} required maxLength={80} autoComplete="off"
-                                placeholder="Ej. Leo" onChange={e => setName(e.target.value)} className={inputStyle} />
+                    <p>{name.trim() || 'Tu bebé'}</p>
+                    <input type="file" aria-label="Foto del bebé" accept="image/png,image/jpeg,image/webp" hidden ref={fileInputRef} onChange={previewPhoto} />
+                    <button type="button" className="profile-camera" onClick={() => fileInputRef.current?.click()}>
+                        <Camera size={18} />{imagePreview ? 'Cambiar foto' : 'Añadir foto'}
+                    </button>
+                    {imagePreview && <button type="button" className="profile-remove" onClick={() => {
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                        setImagePreview('');
+                    }}>Quitar foto</button>}
+                </div>
+            </div>
+            <div className="profile-sheet">
+                <form onSubmit={handleSave}>
+                    <header>
+                        <h1>{babies.length ? 'Añadir bebé' : 'Crea el perfil de tu bebé'}</h1>
+                        <p>Solo necesitas el nombre y la fecha de nacimiento.</p>
+                    </header>
+                    <label className="profile-field">Nombre o apodo
+                        <input type="text" value={name} required maxLength={80} autoComplete="off"
+                            placeholder="Ej. Leo" onChange={e => setName(e.target.value)} />
+                    </label>
+                    <label className="profile-field">Fecha de nacimiento
+                        <input type="date" name="birthDate" required max={format(new Date(), 'yyyy-MM-dd')} />
+                    </label>
+                    <GenderChoice value={gender} onChange={setGender} />
+                    <div className="profile-stats">
+                        <label className="profile-field">Peso (kg)
+                            <input type="number" name="weight" inputMode="decimal" min="0.01" step="0.01" placeholder="Opcional" />
                         </label>
-                        <label className="col-span-2 sm:col-span-1">Fecha de nacimiento
-                            <input type="date" name="birthDate" required max={format(new Date(), 'yyyy-MM-dd')} className={inputStyle} />
-                        </label>
-                        <label className="col-span-2 sm:col-span-1">Género
-                            <select value={gender} onChange={e => setGender(e.target.value)} className={inputStyle}>
-                                <option value="">Sin especificar</option>
-                                <option value="niño">Niño</option>
-                                <option value="niña">Niña</option>
-                                <option value="otro">Otro</option>
-                            </select>
-                        </label>
-                        <label>Peso (kg)
-                            <input type="number" name="weight" inputMode="decimal" min="0.01" step="0.01" placeholder="Opcional" className={inputStyle} />
-                        </label>
-                        <label>Altura (cm)
-                            <input type="number" name="height" inputMode="decimal" min="0.1" step="0.1" placeholder="Opcional" className={inputStyle} />
+                        <label className="profile-field">Altura (cm)
+                            <input type="number" name="height" inputMode="decimal" min="0.1" step="0.1" placeholder="Opcional" />
                         </label>
                     </div>
-                    {isDemo && <div className="flex gap-3 mt-5 text-sm text-[#69677e] dark:text-slate-300 leading-5">
-                        <HardDrive aria-hidden="true" size={18} className="shrink-0 mt-0.5" />
+                    {isDemo && <div className="profile-note">
+                        <HardDrive aria-hidden="true" size={18} className="shrink-0" />
                         <p>{isLocal
                             ? 'Los datos quedan solo en este navegador. Otras personas con acceso pueden verlos y se perderán si borras los datos del sitio.'
                             : 'Estás en la demo. Usa datos ficticios para probar el registro de actividades.'}</p>
                     </div>}
-                    {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-300">{error}</p>}
-                    <button type="submit" disabled={saving}
-                        className="mt-6 w-full rounded-xl bg-[#6854c6] h-12 text-white font-bold hover:bg-[#5845b0] disabled:opacity-60 flex gap-2 items-center justify-center">
-                        {saving && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={18} />}
-                        {saving ? 'Guardando…' : 'Crear perfil'}
+                    {error && <p role="alert">{error}</p>}
+                    <button type="submit" disabled={saving} className="lc-button">
+                        {saving ? <><LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" size={18} />Guardando…</>
+                            : <>Crear perfil<ArrowRight size={18} /></>}
                     </button>
                 </form>
             </div>
-        </div>
+        </main>
     );
 }
