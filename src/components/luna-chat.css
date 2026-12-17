@@ -142,3 +142,43 @@
 @media (max-height:570px) {
   .luna-chat-footer { max-height:60dvh; overflow-y:auto }
 }
+.luna-action-card:focus { outline:none }
+.luna-chat-suggestions button > svg:last-child { transition:transform .2s }
+.luna-chat-suggestions button:hover > svg:last-child { transform:translateX(4px) }
+
+/* On a computer Luna sits beside the diary, so a saved record shows up behind it. */
+@media (min-width:1120px) {
+  .luna-chat-shell {
+    margin:clamp(10px,1.4vh,22px); margin-left:auto; width:clamp(440px,31vw,760px);
+    height:calc(100dvh - 2 * clamp(10px,1.4vh,22px)); border-radius:clamp(24px,1.8vw,36px); font-size:clamp(15px,.84vw,20px);
+  }
+  .luna-chat-shell::backdrop { background:linear-gradient(90deg,#221d3e26,#221d3e66); backdrop-filter:none }
+  .luna-chat-header { padding:1.2em 1.6em }
+  .luna-chat-avatar { width:3.2em; height:3.2em }
+  .luna-chat-heading h2 { font-size:1.6em }
+  .luna-chat-heading p,.luna-message-author,.luna-chat-quick button,.luna-chat-footnote { font-size:.82em }
+  .luna-chat-message time { font-size:.76em }
+  .luna-chat-scroll { padding:1.5em 1.8em }
+  .luna-chat-welcome { max-width:30em; margin:clamp(8px,6vh,90px) auto 20px }
+  .luna-chat-welcome h3 { font-size:2em }
+  .luna-chat-welcome p,.luna-message-bubble,.luna-chat-suggestions strong { font-size:1em }
+  .luna-chat-suggestions button { padding:1.05em 1.15em; border-radius:1.1em }
+  .luna-message-bubble { padding:.95em 1.15em; line-height:1.65 }
+  .luna-chat-footer { padding:1em 1.6em 1.1em }
+  .luna-composer textarea { font-size:1.04em }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .luna-chat-shell[open] { animation:luna-enter .36s cubic-bezier(.2,.85,.25,1) both }
+  .luna-chat-shell::backdrop { animation:luna-backdrop .3s ease-out both }
+  .luna-chat-message { animation:luna-message .3s cubic-bezier(.2,.85,.3,1.05) both }
+  .luna-chat-message.from-user { animation-name:luna-message-user }
+  .luna-action-card { animation:luna-message .34s cubic-bezier(.2,.85,.3,1.12) both }
+}
+@keyframes luna-enter { from { opacity:0; transform:translateY(28px) } }
+@keyframes luna-backdrop { from { opacity:0 } }
+@keyframes luna-message { from { opacity:0; transform:translate(-12px,8px) } }
+@keyframes luna-message-user { from { opacity:0; transform:translate(12px,8px) } }
+@media (min-width:1120px) and (prefers-reduced-motion:no-preference) {
+  .luna-chat-shell[open] { animation-name:luna-dock }
+}
+@keyframes luna-dock { from { opacity:.4; transform:translateX(60px) } }

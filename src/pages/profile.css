@@ -16,6 +16,17 @@
     radial-gradient(ellipse 33% 56% at 71% 118%,#fffa 99%,transparent 100%);
 }
 .dark .profile-stage::after { opacity:.14 }
+.profile-stage::before { content:""; position:absolute; z-index:-1; inset:0; opacity:0; transition:opacity .6s }
+.profile-stage[data-gender=niña]::before { opacity:.62; background:linear-gradient(155deg,#fff0f5,#ffc6da 60%,#f3a9cf) }
+.profile-stage[data-gender=niño]::before { opacity:.66; background:linear-gradient(155deg,#eef7ff,#b9dcff 60%,#95bdf6) }
+.dark .profile-stage[data-gender=niña]::before { opacity:.5; background:linear-gradient(155deg,#4a2747,#a14a7c) }
+.dark .profile-stage[data-gender=niño]::before { opacity:.5; background:linear-gradient(155deg,#1e3358,#3a72b4) }
+@media (prefers-reduced-motion:no-preference) {
+  .profile-orbit > svg:not(.baby-portrait) { animation:star-pop .55s cubic-bezier(.2,.8,.3,1.5) both }
+  .profile-orbit > svg:nth-child(2) { animation-delay:.08s }
+  .profile-orbit > svg:nth-child(3) { animation-delay:.16s }
+}
+@keyframes star-pop { from { scale:0; rotate:-120deg } }
 .profile-stage > header { position:absolute; top:clamp(25px,4vw,66px); inset-inline:7%; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
 .profile-stage .lc-text { color:inherit; font-size:14px }
 .profile-preview { display:flex; flex-direction:column; align-items:center; justify-content:center; max-width:100%; text-align:center }
@@ -43,23 +54,62 @@
 .profile-sheet .lc-button { min-height:clamp(52px,6vh,68px); margin-top:6px }
 .profile-note { display:flex; align-items:flex-start; gap:10px; color:var(--muted); font-size:13px }
 .profile-sheet [role=alert] { color:var(--danger); font-size:14px }
-.family-settings { display:grid; gap:20px; align-items:start; grid-template-columns:minmax(0,1fr); width:min(92%,650px); padding-top:22px; margin:auto }
+.family-settings { display:grid; gap:18px; align-items:start; grid-template-columns:minmax(0,1fr); max-width:650px; margin:auto }
 .family-settings > * { min-width:0 }
-.family-face { width:118px; aspect-ratio:1; border-radius:50%; border:4px solid var(--card); box-shadow:0 6px 20px #3d235b18; overflow:hidden }
-@media (min-width:1000px) {
-  .family-settings { width:min(90%,1800px); grid-template-columns:minmax(0, .9fr) minmax(0,1.35fr); gap:26px 3vw; padding-top:4vh }
+.family-settings h1 { font:850 clamp(28px,2.9vw,58px)/1.25 var(--display); letter-spacing:-.04em }
+.family-settings section h2 { font:800 1.35em/1.3 var(--display); letter-spacing:-.025em }
+.family-settings section > h2 { margin-bottom:.55em }
+.family-hint { color:var(--muted); font-size:.92em; line-height:1.6 }
+.family-owner > div { gap:1.1em }
+.family-settings .family-group { padding:0; overflow:hidden }
+.family-baby + .family-baby { border-top:1px solid var(--line) }
+.family-summary { display:flex; align-items:center; gap:1em; padding:1.1em 1.3em; cursor:pointer; transition:background-color .18s }
+.family-summary:hover { background:var(--canvas) }
+.family-summary:focus-visible { outline-offset:-4px; border-radius:20px }
+.family-summary > svg { flex:none; color:var(--muted); transition:transform .28s cubic-bezier(.2,.8,.3,1.2) }
+.family-baby[data-open=true] .family-summary > svg { transform:rotate(180deg) }
+.family-form { display:grid; gap:18px; padding:20px; border-top:1px solid var(--line) }
+.family-form label:not(.baby-gender label) { display:block; margin-bottom:6px; font-size:13px; font-weight:700 }
+.family-portrait { display:flex; flex-direction:column; align-items:center; gap:6px }
+.family-face { width:118px; aspect-ratio:1; border-radius:50%; border:4px solid var(--card); box-shadow:0 6px 20px #3d235b18,0 0 0 1px var(--line); overflow:hidden }
+.family-pencil { position:absolute; right:0; bottom:0; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; border:2px solid var(--card); background:#6854c6; transition:transform .2s cubic-bezier(.2,.8,.3,1.5) }
+button:hover > .family-pencil { transform:scale(1.12) rotate(-10deg) }
+.family-input { width:100%; min-height:46px; padding:0 14px; border:1px solid var(--line); border-radius:12px; color:var(--ink); background:var(--canvas); font-size:16px; transition:border-color .18s,box-shadow .18s }
+.family-input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--wash) }
+.family-measures { display:grid; grid-template-columns:1fr 1fr; gap:14px }
+.family-actions { display:flex; gap:10px }
+.family-actions .lc-button { flex:1; transition:background-color .25s }
+.family-actions .lc-button[data-saved=true] { background:#0b6f5c }
+.family-delete { min-height:46px; padding:0 18px; border-radius:14px; color:var(--danger); background:color-mix(in srgb,var(--danger) 10%,transparent); font-weight:700; transition:background-color .18s }
+.family-delete:hover { background:color-mix(in srgb,var(--danger) 18%,transparent) }
+.family-settings .family-theme { width:48px; height:48px; border:1px solid var(--line); background:var(--canvas) }
+.family-data > * + * { margin-top:.6em }
+.family-exit { display:flex; align-items:center; justify-content:center; gap:.6em; min-height:52px; border-radius:16px; color:var(--danger); background:color-mix(in srgb,var(--danger) 9%,var(--card)); font-weight:700; transition:background-color .18s }
+.family-exit:hover { background:color-mix(in srgb,var(--danger) 17%,var(--card)) }
+@media (prefers-reduced-motion:no-preference) {
+  .family-form { animation:family-open .3s cubic-bezier(.2,.8,.3,1) both }
+  .family-actions .lc-button[data-saved=true] svg { animation:family-check .36s cubic-bezier(.2,.8,.3,1.6) both }
+}
+@keyframes family-open { from { opacity:0; transform:translateY(-8px) } }
+@keyframes family-check { from { transform:scale(.2) rotate(-30deg) } }
+@media (min-width:1120px) {
+  .family-settings { max-width:none; margin:0; grid-template-columns:minmax(0,.78fr) minmax(0,1.5fr); grid-template-rows:auto auto auto auto auto 1fr; gap:var(--space) calc(var(--space) * 1.35) }
   .family-settings > header,.family-settings > [role=alert] { grid-column:1/-1 }
-  .family-settings > header h1 { font:850 clamp(36px,2.9vw,58px)/1.3 var(--display); letter-spacing:-.04em }
-  .family-settings > .family-babies { grid-column:2; grid-row:3/span 5 }
-  .family-settings:not(:has(> [role=alert])) > .family-babies { grid-row:2/span 5 }
+  .family-settings > header { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between }
+  .family-settings > .family-babies { grid-column:2; grid-row:3/span 4 }
+  .family-settings:not(:has(> [role=alert])) > .family-babies { grid-row:2/span 4 }
   .family-settings > section:not(.family-babies),.family-settings > button { grid-column:1 }
-  .family-settings section h2 { font-family:var(--display); font-weight:800; font-size:22px }
-  .family-settings .family-babies > div:first-child { margin-bottom:12px }
-  .family-settings .family-babies [role=button] { padding:24px }
-  .family-babies [role=button] + div { padding:22px clamp(24px,3.2vw,64px) 32px }
-  .family-babies input:not([type=radio],[type=file]) { min-height:46px; font-size:16px }
-  .family-babies label { font-size:14px; color:var(--ink) }
-  .family-babies button:not(.absolute) { min-height:44px }
+  .family-settings .family-group { padding:0 }
+  .family-form { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); gap:clamp(16px,2.2vh,32px) clamp(18px,1.6vw,40px); padding:clamp(22px,2vw,48px) }
+  .family-portrait { grid-row:1/span 3; justify-content:center; padding-right:clamp(10px,1.4vw,40px) }
+  .family-face { width:clamp(150px,12.5vw,300px) }
+  .family-pencil { right:6%; bottom:2%; width:42px; height:42px }
+  .family-form > :is(.baby-gender,.family-measures,.family-actions) { grid-column:2/-1 }
+  .family-form label:not(.baby-gender label) { font-size:.95em }
+  .family-form .baby-gender,.family-form .baby-gender label { font-size:.95em }
+  .family-input { min-height:3.1em; font-size:1em }
+  .family-actions .lc-button,.family-delete { min-height:3.3em; font-size:1em }
+  .family-summary > div:first-child { width:3.6em; height:3.6em }
 }
 @media (min-width:1700px) {
   .profile-field,.profile-sheet .baby-gender,.profile-sheet .baby-gender label { font-size:17px }

@@ -111,7 +111,7 @@ test('Luna reconoce saludos, conversación y ayuda sin repetir la guía de regis
     assert.match(readIntent('Gracias, Luna').answer, /gusto/)
     assert.match(readIntent('¿Quién eres?').answer, /asistente/)
     assert.match(readIntent('Ayuda').answer, /Fórmula/)
-    assert.match(readIntent('Resumen de la semana').answer, /Reportes/)
+    assert.match(readIntent('Resumen del mes').answer, /Reportes/)
 })
 
 test('las preguntas abiertas requieren revisión y quedan separadas de la bitácora', () => {

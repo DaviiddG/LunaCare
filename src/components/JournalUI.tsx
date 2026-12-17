@@ -25,7 +25,7 @@ export function Mark({ kind }: { kind: Kind }) {
 }
 
 export function ActivityList({ items, now, full = false }: { items: Activity[]; now: Date; full?: boolean }) {
-  return <ul className="lc-list">{items.map(row => <li key={row.id}>
+  return <ul className="lc-list">{items.map(row => <li key={row.id} data-fresh={Math.abs(+now - row.time) < 60000}>
     <Mark kind={row.kind} />
     <div><strong>{names[row.kind]}</strong>
       <p>{row.detail}</p>

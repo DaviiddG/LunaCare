@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Download, LogOut, ChevronDown, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Download, LogOut, ChevronDown, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
 import { useBabies } from '../hooks/useBabies';
 import { isDemo, isLocal, exitDemo, preferences, saveDemoName, resetDemo } from '../lib/demo';
@@ -14,6 +14,8 @@ import { Dialog } from '../components/JournalUI';
 import { AnimatedThemeToggler } from '../components/AnimatedThemeToggler';
 import { BabyAvatar, GenderChoice } from '../components/BabyAvatar';
 import { customBabyPhoto } from '../lib/utils';
+import { babyAge } from '../lib/age';
+import { useMedia } from '../hooks/useMedia';
 import './profile.css';
 
 type BabyForm = {
@@ -31,13 +33,13 @@ type BabyForm = {
     imagePreview: string | null;
 };
 
-function babyForm(baby: Baby): BabyForm {
+function babyForm(baby: Baby, expanded: boolean): BabyForm {
     return {
         ...baby,
         weight: baby.weight ? String(baby.weight) : '',
         height: baby.height ? String(baby.height) : '',
         gender: baby.gender || '', avatar_url: baby.avatar_url || '',
-        saved: false, saving: false, expanded: false, imagePreview: null, imageFile: null,
+        saved: false, saving: false, expanded, imagePreview: null, imageFile: null,
     };
 }
 
@@ -47,7 +49,9 @@ export function SettingsPage() {
     const navigate = useNavigate();
     const today = format(new Date(), 'yyyy-MM-dd');
     const [drafts, setDrafts] = useState<Record<string, BabyForm>>({});
-    const babies = profiles.map(profile => drafts[profile.id] ?? babyForm(profile));
+    // With room to spare and a single profile, show its details from the start.
+    const wide = useMedia('(min-width: 1120px)');
+    const babies = profiles.map(profile => drafts[profile.id] ?? babyForm(profile, wide && profiles.length === 1));
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [profileName, setProfileName] = useState<string>(user?.user_metadata?.full_name || 'Mi familia');
     const [babyToDelete, setBabyToDelete] = useState<BabyForm | null>(null);
@@ -134,21 +138,21 @@ export function SettingsPage() {
     if (loading) return <p role="status" className="p-8 text-center">Cargando configuración…</p>;
 
     return (
-        <div className="bg-[#f8f8fd] dark:bg-[#13131f] text-[#292644] dark:text-slate-100 min-h-screen pb-28 font-['Plus_Jakarta_Sans',sans-serif]">
-            <main className="family-settings">
+        <>
+            <div className="family-settings">
                 <header>
                     <button className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline"
                         onClick={() => navigate('/')}>
                         <ArrowLeft size={18} aria-hidden="true" /> Volver al inicio
                     </button>
-                    <h1 className="text-[26px] font-bold tracking-tight">Configuración</h1>
+                    <h1>Ajustes</h1>
                 </header>
                 {(message || error) && <div role="alert" className="sticky top-2 z-10 p-3 rounded-xl bg-red-50 text-sm text-red-800">
                     {message || error}
                     {error && <button className="ml-2 font-bold underline" onClick={fetchBabies}>Reintentar</button>}
                 </div>}
                 {/* Parent Profile Section */}
-                <section className="bg-white dark:bg-slate-900/50 p-4 rounded-[20px] shadow-sm">
+                <section className="lc-card family-owner">
                     <div className="flex items-center gap-4">
                         <div className="relative">
                             <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#6854c6]/10 flex items-center justify-center overflow-hidden border-2 border-[#6854c6]/20">
@@ -162,13 +166,13 @@ export function SettingsPage() {
                                     aria-label="Nombre"
                                     value={profileName} maxLength={80}
                                     onChange={(e) => setProfileName(e.target.value)}
-                                    className="w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1 rounded text-xl font-bold leading-tight outline-none focus:ring-2 focus:ring-[#6854c6]"
+                                    className="family-input"
                                     autoFocus
                                 />
                             ) : (
                                 <h2 className="text-xl font-bold leading-tight">{profileName}</h2>
                             )}
-                            <p className="text-slate-500 dark:text-slate-300 text-sm">{isLocal ? 'Modo local' : isDemo ? 'Demo' : user?.email}</p>
+                            <p className="family-hint">{isLocal ? 'Modo local' : isDemo ? 'Demo' : user?.email}</p>
                         </div>
                         {isEditingProfile ? (
                             <button onClick={saveProfile} disabled={!profileName.trim()} className="bg-[#6854c6] text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#6854c6]/90 transition-colors">
@@ -185,14 +189,14 @@ export function SettingsPage() {
                 {/* Baby Profile Management */}
                 <section className="family-babies">
                     <div className="flex justify-between items-center mb-1">
-                        <h2 className="font-bold text-base">Perfiles de bebé</h2>
+                        <h2>Perfiles de bebé</h2>
                         <button className="inline-flex items-center gap-1 h-11 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline" onClick={() => navigate('/add-baby')}>
                             <Plus aria-hidden="true" size={17} /> Añadir bebé
                         </button>
                     </div>
-                    <div className="bg-white dark:bg-slate-900/50 rounded-[20px] shadow-sm overflow-hidden">
+                    <div className="lc-card family-group">
                         {babies.map((baby) => (
-                            <div key={baby.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+                            <div key={baby.id} className="family-baby" data-open={baby.expanded}>
                                 <div
                                     role="button" tabIndex={0} aria-expanded={baby.expanded}
                                     onKeyDown={event => {
@@ -201,21 +205,21 @@ export function SettingsPage() {
                                             editBaby(baby, { expanded: !baby.expanded });
                                         }
                                     }}
-                                    className="flex items-center p-4 gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    className="family-summary"
                                     onClick={() => editBaby(baby, { expanded: !baby.expanded })}
                                 >
                                     <div className="w-12 h-12 shrink-0">
                                         <BabyAvatar photo={baby.imagePreview || baby.avatar_url} gender={baby.gender} />
                                     </div>
                                     <div className="flex-1 min-w-0 break-words">
-                                        <p className="font-semibold text-slate-900 dark:text-slate-100">Perfil de {baby.name || 'Bebé'}</p>
-                                        <p className="text-xs text-slate-500 dark:text-slate-300">{baby.gender === 'niño' ? 'Niño' : baby.gender === 'niña' ? 'Niña' : 'Bebé'}</p>
+                                        <p><b>Perfil de {baby.name || 'Bebé'}</b></p>
+                                        <p className="family-hint">{[baby.gender === 'niño' ? 'Niño' : baby.gender === 'niña' ? 'Niña' : 'Bebé', babyAge(baby.birth_date)].filter(Boolean).join(' · ')}</p>
                                     </div>
-                                    <ChevronDown size={20} aria-hidden="true" className={baby.expanded ? 'rotate-180' : ''} />
+                                    <ChevronDown size={20} aria-hidden="true" />
                                 </div>
                                 {baby.expanded && (
-                                    <div className="p-4 bg-slate-50 dark:bg-slate-800/30 space-y-4">
-                                        <div className="flex flex-col items-center mb-6">
+                                    <div className="family-form">
+                                        <div className="family-portrait">
                                             <div className="relative">
                                                 <input
                                                     type="file"
@@ -233,7 +237,7 @@ export function SettingsPage() {
                                                     aria-label="Cambiar foto del bebé"
                                                     className="absolute inset-0 rounded-full text-white cursor-pointer"
                                                 >
-                                                    <span className="absolute bottom-0 right-0 grid place-items-center rounded-full border-2 border-white w-9 h-9 bg-[#6854c6]"><Pencil size={15} /></span>
+                                                    <span className="family-pencil"><Pencil size={15} /></span>
                                                 </button>
                                             </div>
                                             {(baby.imagePreview || customBabyPhoto(baby.avatar_url)) && <button
@@ -244,58 +248,57 @@ export function SettingsPage() {
                                                 }}>Usar avatar ilustrado</button>}
                                         </div>
                                         <div>
-                                            <label htmlFor={"name-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Nombre</label>
+                                            <label htmlFor={"name-" + baby.id}>Nombre</label>
                                             <input
                                                 type="text"
                                                 id={"name-" + baby.id} value={baby.name}
                                                 onChange={e => editBaby(baby, { name: e.target.value, saved: false })}
-                                                className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
+                                                className="family-input"
                                             />
                                         </div>
-                                        <div className="grid grid-cols-1 gap-4">
-                                            <div>
-                                                <label htmlFor={"birth_date-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Fecha de nacimiento</label>
-                                                <input
-                                                    type="date"
-                                                    id={"birth_date-" + baby.id} value={baby.birth_date}
-                                                    max={today}
-                                                    onChange={e => editBaby(baby, { birth_date: e.target.value, saved: false })}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
-                                                />
-                                            </div>
-                                            <GenderChoice value={baby.gender} onChange={gender => editBaby(baby, { gender, saved: false })} />
+                                        <div>
+                                            <label htmlFor={"birth_date-" + baby.id}>Fecha de nacimiento</label>
+                                            <input
+                                                type="date"
+                                                id={"birth_date-" + baby.id} value={baby.birth_date}
+                                                max={today}
+                                                onChange={e => editBaby(baby, { birth_date: e.target.value, saved: false })}
+                                                className="family-input"
+                                            />
                                         </div>
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <GenderChoice value={baby.gender} onChange={gender => editBaby(baby, { gender, saved: false })} />
+                                        <div className="family-measures">
                                             <div>
-                                                <label htmlFor={"weight-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Peso (kg)</label>
+                                                <label htmlFor={"weight-" + baby.id}>Peso (kg)</label>
                                                 <input
                                                     type="number" step="0.01"
-                                                    id={"weight-" + baby.id} value={baby.weight}
+                                                    id={"weight-" + baby.id} value={baby.weight} placeholder="Opcional"
                                                     onChange={e => editBaby(baby, { weight: e.target.value, saved: false })}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
+                                                    className="family-input"
                                                 />
                                             </div>
                                             <div>
-                                                <label htmlFor={"height-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Altura (cm)</label>
+                                                <label htmlFor={"height-" + baby.id}>Altura (cm)</label>
                                                 <input
                                                     type="number" step="0.1"
-                                                    id={"height-" + baby.id} value={baby.height}
+                                                    id={"height-" + baby.id} value={baby.height} placeholder="Opcional"
                                                     onChange={e => editBaby(baby, { height: e.target.value, saved: false })}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
+                                                    className="family-input"
                                                 />
                                             </div>
                                         </div>
-                                        <div className="flex gap-2 mt-2">
+                                        <div className="family-actions">
                                             <button
                                                 onClick={() => saveBaby(baby)}
                                                 disabled={baby.saving}
-                                                className="flex-1 bg-[#6854c6] hover:bg-[#6854c6]/90 text-white font-bold py-2 rounded-lg text-sm transition-colors"
+                                                className="lc-button" data-saved={baby.saved}
                                             >
-                                                {baby.saving ? 'Guardando...' : baby.saved ? '¡Guardado con éxito!' : 'Guardar datos'}
+                                                {baby.saved && <Check size={18} aria-hidden="true" />}
+                                                <span aria-live="polite">{baby.saving ? 'Guardando…' : baby.saved ? 'Cambios guardados' : 'Guardar datos'}</span>
                                             </button>
                                             <button
                                                 onClick={() => setBabyToDelete(baby)}
-                                                className="px-4 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold py-2 rounded-lg text-sm transition-colors"
+                                                className="family-delete"
                                             >
                                                 Eliminar
                                             </button>
@@ -309,22 +312,19 @@ export function SettingsPage() {
 
                 {/* AI Preferences */}
                 <section>
-                    <h2 className="font-bold text-base mb-3">Aplicación</h2>
-                    <div className="bg-white dark:bg-slate-900/50 rounded-[20px] shadow-sm overflow-hidden">
-                        {/* Night Mode Toggle */}
-                        <div className="flex items-center p-4 gap-4 bg-[#6854c6]/5 text-slate-900 dark:text-slate-100 justify-between">
-                            <div>
-                                <p className="font-semibold text-[#6854c6] dark:text-violet-300">Tema visual</p>
-                                <p className="text-xs text-[#69677e] dark:text-slate-300">Alternar entre claro y oscuro</p>
-                            </div>
-                            <AnimatedThemeToggler className="w-12 h-12 bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700" />
+                    <h2>Aplicación</h2>
+                    <div className="lc-card lc-row">
+                        <div>
+                            <p><b>Tema visual</b></p>
+                            <p className="family-hint">Alternar entre claro y oscuro</p>
                         </div>
+                        <AnimatedThemeToggler className="family-theme" />
                     </div>
                 </section>
 
-                {isDemo && <section className="bg-white dark:bg-slate-900 p-5 rounded-[20px] shadow-sm space-y-3">
-                    <h2 className="font-bold">{isLocal ? 'Datos en este navegador' : 'Datos de la demo'}</h2>
-                    <p className="text-sm text-[#69677e] dark:text-slate-300 leading-6">
+                {isDemo && <section className="lc-card family-data">
+                    <h2>{isLocal ? 'Datos en este navegador' : 'Datos de la demo'}</h2>
+                    <p className="family-hint">
                         {isLocal
                             ? 'Si borras los datos del sitio, perderás tus registros. Puedes descargar los perfiles, fotos, actividades y conversaciones locales en un archivo JSON. Guárdalo en un lugar privado.'
                             : 'Restablecer la demo elimina solo los cambios de prueba y recupera la familia de ejemplo.'}
@@ -341,12 +341,12 @@ export function SettingsPage() {
                 </section>}
                 <button
                     onClick={handleLogout}
-                    className="w-full py-4 rounded-xl bg-rose-100/70 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-200/60 transition-colors flex items-center justify-center gap-2"
+                    className="family-exit"
                 >
                     <LogOut aria-hidden="true" size={18} />
                     {isLocal ? 'Salir del modo local' : isDemo ? 'Salir de la demo' : 'Cerrar sesión'}
                 </button>
-            </main>
+            </div>
 
             {babyToDelete && (
                 <Dialog title="¿Eliminar perfil?" close={() => { if (!deleting) setBabyToDelete(null); }}>
@@ -355,7 +355,7 @@ export function SettingsPage() {
                     </p>
                     <div className="flex gap-2 justify-end flex-wrap">
                         <button disabled={deleting} onClick={() => setBabyToDelete(null)}
-                            className="px-4 py-3 min-h-11 font-bold rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                            className="px-4 py-3 min-h-11 font-bold rounded-xl hover:bg-[var(--wash)]">
                             Cancelar
                         </button>
                         <button disabled={deleting} onClick={confirmDelete}
@@ -365,6 +365,6 @@ export function SettingsPage() {
                     </div>
                 </Dialog>
             )}
-        </div>
+        </>
     );
 }

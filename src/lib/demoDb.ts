@@ -54,7 +54,7 @@ function initialData(now = new Date()): Store {
     store.babies.push(baby);
     store.notifications.push(row({
         title: 'Estás en la demo',
-        message: 'Prueba un registro con Emilia. Tus cambios se guardan solo en este navegador y puedes restablecerlos desde Configuración.',
+        message: 'Prueba un registro con Emilia. Tus cambios se guardan solo en este navegador y puedes restablecerlos desde Ajustes.',
         type: 'info', is_read: false,
     }, subMinutes(now, 5)));
     for (let day = 0; day < 7; day++) {

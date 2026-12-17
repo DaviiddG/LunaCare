@@ -25,11 +25,12 @@
 .dark .lc-day h1 button svg { background: #ffffff22 }
 .lc-register { margin: 30px 0 }
 .lc-actions { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-top: 14px }
-.lc-sleep { --tone: #7860d2; --tint: #eeeaff }
-.lc-diet { --tone: #da587c; --tint: #ffe9ef }
-.lc-bottle { --tone: #387cc3; --tint: #e3f1ff }
-.lc-diapers { --tone: #c27a26; --tint: #fff1d9 }
-.lc-solids { --tone: #208975; --tint: #dbf6ed }
+.lc-sleep { --tone: var(--sleep); --tint: #eeeaff }
+.lc-diet { --tone: var(--diet); --tint: #ffe9ef }
+.lc-bottle { --tone: var(--bottle); --tint: #e3f1ff }
+.lc-diapers { --tone: var(--diapers); --tint: #fff1d9 }
+.lc-solids { --tone: var(--solids); --tint: #dbf6ed }
+.dark :is(.lc-sleep,.lc-diet,.lc-bottle,.lc-diapers,.lc-solids) { --tint: color-mix(in srgb,var(--tone) 21%,var(--card)) }
 .lc-mark { color: var(--tone); background: var(--tint); display: grid; place-items: center; width: 42px; height: 42px; border-radius: 15px; flex: none }
 .lc-mark svg { width: 53%; height: 53%; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: color-mix(in srgb,var(--tone) 14%,transparent) }
 .lc-action { display: flex; gap: 13px; align-items: center; min-width: 0; padding: 22px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; transition: transform .18s, border-color .18s }
@@ -45,6 +46,12 @@
 .lc-list li:last-child { padding-bottom: 0 }
 .lc-list li > div { min-width: 0; overflow-wrap: anywhere }
 .lc-list p { color: var(--muted); font-size: 13px; margin-top: 2px }
+@media(prefers-reduced-motion:no-preference) {
+  .lc-list li[data-fresh=true] { border-radius: 12px; background: linear-gradient(90deg,var(--wash),transparent 72%) 0 0/0 100% no-repeat; animation: fresh-entry 2.2s cubic-bezier(.4,0,.2,1) both }
+  .lc-list li[data-fresh=true] .lc-mark { animation: fresh-mark .5s .1s cubic-bezier(.2,.8,.3,1.5) both }
+}
+@keyframes fresh-entry { 0%,45% { background-size: 100% 100% } 100% { background-size: 0 100% } }
+@keyframes fresh-mark { from { transform: scale(.5) rotate(-14deg) } }
 .lc-list .lc-when { text-align: right; margin-left: auto; flex: none; font-weight: 700; font-size: 14px }
 .lc-when p { font-weight: 500; font-size: 12px }
 .lc-list .lc-notes { color: var(--ink); margin-top: 6px; font-size: 13px; white-space: pre-line }
@@ -53,6 +60,16 @@
 .lc-history .lc-card { margin-bottom: 18px }
 .lc-history h2 { font-size: 18px; margin-bottom: 8px }
 .lc-filter { display: flex; flex-wrap: wrap; margin: 20px 0; gap: 7px }
+.lc-filter :is(.lc-mark,small) { display: none }
+.history-day { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; margin-bottom: 10px }
+.history-day p { color: var(--muted); font-size: .92em; font-weight: 600 }
+.lc-history .history-day h2 { margin: 0 }
+.lc-history .ribbon { border-bottom: 1px solid var(--line); padding-bottom: 14px }
+.history-results { min-width: 0 }
+.journal-empty { display: flex; flex: 1; min-height: 210px; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5em .75em; gap: .6em; overflow-wrap: anywhere }
+.journal-empty svg { color: var(--accent); width: 3.7em; height: 3.7em; background: var(--wash); border-radius: 1.35em; padding: .92em; margin-bottom: .15em; transform: rotate(-7deg) }
+.journal-empty :is(h2,h3) { font: 800 1.26em/1.2 var(--display); letter-spacing: -.022em }
+.journal-empty p { color: var(--muted); max-width: 32ch; text-wrap: balance; line-height: 1.65 }
 .lc-filter button { padding: 0 16px; min-height: 40px; border-radius: 20px; font-size: 13px; font-weight: 700; background: var(--card); border: 1px solid var(--line) }
 .lc-filter button:hover { border-color: var(--accent) }
 .lc-filter button[aria-pressed=true] { background: #6854c6; color: white; border-color: transparent }

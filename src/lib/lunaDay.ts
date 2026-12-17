@@ -1,6 +1,8 @@
 import { isSameDay, format } from 'date-fns';
 import { dbHelpers } from './db';
-import { formatMinutes, sleepMinutesOn, isNursing } from './journal';
+import { activities, formatMinutes, sleepMinutesOn, isNursing, type Journal } from './journal';
+import { describeLast, describeWeek } from './lunaAnswers';
+import { preferences } from './demo';
 
 export type SummaryKind = 'sleep' | 'diet' | 'bottle' | 'diapers' | 'solids' | 'feeding' | 'day';
 
@@ -61,4 +63,20 @@ export async function lunaDay(babyId: string, kind: SummaryKind, day = new Date(
         }));
     }
     return (await Promise.all(tasks)).join('\n');
+}
+
+async function readJournal(babyId: string): Promise<Journal> {
+    const [sleep, feeds, diapers, solids] = await Promise.all([dbHelpers.getSleepLogs(babyId), dbHelpers.getDiets(babyId),
+        dbHelpers.getDiapers(babyId), dbHelpers.getSolids(babyId)]);
+    if (sleep.error || feeds.error || diapers.error || solids.error) throw new Error('No pude consultar la bitácora.');
+    return { sleeps: sleep.data ?? [], feeds: feeds.data ?? [], changes: diapers.data ?? [], meals: solids.data ?? [] };
+}
+
+export async function lunaLast(babyId: string, kind: SummaryKind, now = new Date()) {
+    return describeLast(activities(await readJournal(babyId)), kind, now, preferences.getItem('sleep_start_' + babyId));
+}
+
+export async function lunaWeek(babyId: string, kind: SummaryKind, now = new Date()) {
+    const journal = await readJournal(babyId);
+    return describeWeek(journal, activities(journal), kind, now);
 }

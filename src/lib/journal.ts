@@ -94,3 +94,40 @@ export function reportDays(start: Date, end: Date, now: Date, journal: Journal, 
   }
   return days
 }
+
+export type RibbonMark = { id: string; kind: Kind; at: number; time: number; detail: string }
+export type RibbonSleep = { id: string; from: number; to: number; start: number; end: number }
+
+// Positions on a 24-hour strip, as fractions of the local day. Clock time keeps
+// 06:00 in the same place on days with 23 or 25 hours.
+export function dayRibbon({ sleeps }: Journal, items: Activity[], day: Date, now: Date) {
+  const open = new Date(day).setHours(0, 0, 0, 0)
+  const close = new Date(day).setHours(24, 0, 0, 0)
+  const cutoff = Math.min(close, now.getTime())
+  const clock = (time: number) => {
+    if (time >= close) return 1
+    const date = new Date(time)
+    return (date.getHours() * 60 + date.getMinutes()) / 1440
+  }
+  const blocks: RibbonSleep[] = sleeps.map(row => ({
+    id: row.id, start: Date.parse(row.start_time), end: Math.min(Date.parse(row.end_time), now.getTime()),
+  })).filter(({ start, end }) => end > start && end > open && start < cutoff)
+    .map(row => ({ ...row, from: clock(Math.max(open, row.start)), to: clock(row.end) }))
+    .sort((a, b) => a.start - b.start)
+  const marks: RibbonMark[] = items.filter(({ kind, time }) => kind !== 'sleep' && time >= open && time < close && time <= cutoff)
+    .map(({ id, kind, time, detail }) => ({ id, kind, time, detail, at: clock(time) }))
+    .sort((a, b) => a.time - b.time)
+  return { sleeps: blocks, marks, now: now.getTime() >= open && now.getTime() < close ? clock(now.getTime()) : null }
+}
+
+export function diaryStart({ sleeps }: Journal, items: Activity[]) {
+  const times = [...sleeps.map(row => Date.parse(row.start_time)), ...items.map(item => item.time)].filter(Number.isFinite)
+  return times.reduce((first, time) => Math.min(first, time), Infinity)
+}
+
+// Today is still in progress and the diary rarely starts at midnight. Both would drag the average down.
+export function completeDayAverage(days: Day[], now: Date, start: number, value: (day: Day) => number) {
+  const today = startOfDay(now).getTime()
+  const complete = days.filter(day => day.date.getTime() > start && day.date.getTime() < today && value(day) > 0)
+  return complete.length ? complete.reduce((sum, day) => sum + value(day), 0) / complete.length : null
+}

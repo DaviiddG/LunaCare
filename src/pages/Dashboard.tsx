@@ -9,6 +9,7 @@ import { kinds, names, formatMinutes, since, reportDays } from '../lib/journal'
 import { preferences } from '../lib/demo'
 import { ActivityList, Mark, Retry } from '../components/JournalUI'
 import { WeatherCard } from '../components/WeatherCard'
+import { DayRibbon } from '../components/DayRibbon'
 import './journal.css'
 import './dashboard.css'
 
@@ -36,7 +37,7 @@ export function Dashboard() {
         <span>{name}</span><ChevronDown size={24} /></button></h1>
       <div className="lc-totals">
         {stats.map(([value, label]) => <div key={label}>
-          <strong>{loading || error ? '—' : value}</strong><span>{label}</span>
+          <strong key={loading || error ? 'pending' : value}>{loading || error ? '—' : value}</strong><span>{label}</span>
         </div>)}
       </div>
     </section>
@@ -65,7 +66,10 @@ export function Dashboard() {
           <Link className="lc-text" to="/history">Ver todo <ArrowRight size={16} /></Link>
         </div>
         {error ? <Retry retry={retry} /> : loading ? <p className="lc-quiet" role="status">Cargando registros…</p> :
-          items.length ? <ActivityList items={items.slice(0, 4)} now={now} /> :
+          items.length ? <>
+            <DayRibbon journal={journal} items={items} day={now} now={now} />
+            <ActivityList items={items.slice(0, 3)} now={now} />
+          </> :
             <div className="journal-empty"><BookHeart aria-hidden="true" />
               <h3>Aún no hay actividades</h3><p>Elige un cuidado para empezar el diario de {name}.</p>
             </div>}

@@ -6,11 +6,24 @@ export type Proposal = {
     details: string;
     write: (db: typeof dbHelpers, ids: { user_id: string; baby_id: string }) => ReturnType<typeof dbHelpers.insertDiet>;
 };
-type Intent = { summary: SummaryKind; yesterday: boolean } | { answer: string } | { proposal: Proposal } | { general: true };
+type Intent = { summary: SummaryKind; yesterday: boolean } | { last: SummaryKind } | { week: SummaryKind } | { answer: string } | { proposal: Proposal } | { general: true };
 
 const examples = 'Prueba con “Resumen de hoy”, “Durmió 45 minutos”, “Pañal mojado”, “Pecho 10 min”, “Fórmula 90 ml” o “Comió pera y avena”.';
 const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const number = (raw: string) => Number(raw.replace(',', '.'));
+
+const health = /\b(?:fiebre|convuls\w*|vomit\w*|diarrea|ahog\w*|atragant\w*|sangr\w*|sarpullido|alergi\w*|inconsciente|deshidrat\w*|golpeo|se cayo|quemadura|enferm[oa]|dosis|paracetamol|acetaminofen|ibuprofeno|medicinas?|no respira|respira (?:mal|raro|rapido)|no (?:se )?(?:despierta|reacciona))\b/;
+const healthAnswer = 'No puedo valorar síntomas ni recomendar medicinas. Consulta a su pediatra. Si le cuesta respirar, convulsiona, no reacciona o te preocupa cómo está, busca atención de urgencias ahora. Si ya mediste la temperatura, puedo anotarla con “Temperatura 37.2 C”.';
+
+function topic(text: string): SummaryKind | undefined {
+    if (/\b(sueno|durmio|dormido|dormir|siestas?|desperto|despierto|despierta)\b/.test(text)) return 'sleep';
+    if (/\b(panal|panales|cambios?|cambie|cambiamos)\b/.test(text)) return 'diapers';
+    if (/\b(biberon|biberones|formula)\b/.test(text)) return 'bottle';
+    if (/\b(pecho|lactancia)\b/.test(text)) return 'diet';
+    if (/\b(tomas?|alimentacion)\b/.test(text)) return 'feeding';
+    if (/\b(solidos|papillas?)\b/.test(text)) return 'solids';
+    if (/\b(alimentos?|comidas?|comio|tomo)\b/.test(text)) return 'feeding';
+}
 
 // Keep this deliberately narrow. A question, a negation or an ambiguous
 // quantity must never turn into a write. Each proposal still requires review.
@@ -27,7 +40,7 @@ export function readIntent(message: string, now = new Date()): Intent {
     if (/^(?:quien eres|como te llamas|que eres)$/.test(phrase)) return { answer: 'Soy Luna, tu asistente para llevar el diario de cuidados. ¿Qué te gustaría revisar?' };
     if (/^(?:como estas|que tal)(?: luna)?$/.test(phrase)) return { answer: '¡Lista para ayudarte! ¿Quieres ver cómo va el día o anotar algo nuevo?' };
     if (/^(?:ayuda|ejemplos|que (?:puedes hacer|haces)|como funciona[sn]?)$/.test(phrase)) {
-        return { answer: 'Puedo consultar hoy y ayer o preparar un registro para que lo confirmes. ' + examples };
+        return { answer: 'Puedo consultar hoy, ayer y la semana, decirte cuándo fue el último cuidado o preparar un registro para que lo confirmes. ' + examples };
     }
     if (/^(?:adios|chao|hasta luego)(?: luna)?$/.test(phrase)) return { answer: '¡Hasta pronto! Tu diario queda aquí para cuando vuelvas.' };
 
@@ -109,6 +122,7 @@ export function readIntent(message: string, now = new Date()): Intent {
         write: (db, ids) => db.insertMedicine({ ...ids, name: medicine[1], dosage: medicine[2], observations: '' }),
     } };
 
+    if (health.test(text)) return { answer: healthAnswer };
     if (/\b(perfil|elimina|eliminar|borra|borrar|agregar bebe|nuevo bebe)\b/.test(text)) {
         return { answer: 'Para añadir, editar o eliminar perfiles, abre Ajustes.' };
     }
@@ -117,15 +131,14 @@ export function readIntent(message: string, now = new Date()): Intent {
     }
     // Distinguish a request for ideas from a lookup, even when both mention a diary keyword.
     if (/^(?:dame|recomienda|sugiere|explica|ayudame|ideas|consejos|como (?:puedo|organizar|preparar|hacer)|que (?:llevo|llevar|puedo|debo|recomiendas|necesito))\b/.test(phrase)) return { general: true };
+    // What babies usually do is not in the diary of one of them.
+    if (/\b(?:deben?|deberian?|es normal|es buen[oa]|es mal[oa]|un bebe|los bebes|por que|cuando (?:empiezan?|puede|podra))\b/.test(phrase)) return { general: true };
+    const kind = topic(text);
+    if (/\b(?:semana|semanal|ultimos (?:7|siete) dias)\b/.test(text)) return { week: kind ?? 'day' };
+    if (!yesterday && /\b(?:ultim[oa]|hace cuanto|cuanto hace|a que hora|desde cuando|cuando (?:fue|comio|durmio|tomo|desperto|se desperto|cambi\w+))\b/.test(phrase)) return { last: kind ?? 'day' };
     if (/\d/.test(text)) return { answer: 'Me falta algún detalle para registrar esa cantidad. ' + examples };
-    if (/\b(?:semana|mes|anteayer)\b/.test(text)) return { answer: 'En Reportes puedes elegir una semana o un mes y consultar los totales por día.' };
-    if (/\b(sueno|durmio|dormido|dormir|siestas?)\b/.test(text)) return summary('sleep');
-    if (/\b(panal|panales|cambios?)\b/.test(text)) return summary('diapers');
-    if (/\b(biberon|biberones|formula)\b/.test(text)) return summary('bottle');
-    if (/\b(pecho|lactancia)\b/.test(text)) return summary('diet');
-    if (/\b(tomas?|alimentacion)\b/.test(text)) return summary('feeding');
-    if (/\b(solidos|papillas?)\b/.test(text)) return summary('solids');
-    if (/\b(alimentos?|comida|comio|tomo)\b/.test(text)) return summary('feeding');
+    if (/\b(?:mes|anteayer|semanas)\b/.test(text)) return { answer: 'En Reportes puedes elegir una semana o un mes y consultar los totales por día.' };
+    if (kind) return summary(kind);
     if (/\b(resumen|registros|bitacora)\b/.test(text) || /^(?:hoy|ayer|como (?:va|fue) el dia|que paso (?:hoy|ayer))$/.test(phrase)) return summary('day');
     return { general: true };
 }

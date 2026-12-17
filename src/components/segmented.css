@@ -1,0 +1,6 @@
+.segmented { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); width:fit-content; max-width:100%; padding:4px; border-radius:14px; background:var(--canvas); border:1px solid var(--line) }
+.segmented::before { content:""; position:absolute; z-index:-1; inset-block:4px; left:4px; width:calc((100% - 8px) / var(--count)); border-radius:10px; background:var(--card); box-shadow:0 2px 7px #44397019; transform:translateX(calc(var(--index) * 100%)); transition:transform .34s cubic-bezier(.25,.9,.3,1.12) }
+.dark .segmented::before { background:var(--wash) }
+.segmented button { min-height:2.65em; padding:0 1.2em; border-radius:10px; color:var(--muted); font-size:.89em; font-weight:700; transition:color .2s }
+.segmented button:hover,.segmented button[aria-pressed=true] { color:var(--accent) }
+@media (forced-colors:active) { .segmented button[aria-pressed=true] { outline:2px solid Highlight } }

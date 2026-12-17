@@ -11,16 +11,23 @@
 }
 .lc-care textarea::placeholder,.lc-care input::placeholder { font-size: 14px; color: var(--muted) }
 .care-options > div { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; gap: 8px; margin-top: 9px }
-.care-options button,.care-sides button,.care-foods button { color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; min-height: 46px; font-size: 13px; font-weight: 700; padding: 6px 2px }
+.care-options button,.care-sides button,.care-foods button { transition: background-color .18s, border-color .18s, transform .15s; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; min-height: 46px; font-size: 13px; font-weight: 700; padding: 6px 2px }
 .care-fields button[aria-pressed=true] { background: var(--wash); color: var(--accent); border-color: var(--accent) }
 .care-fields button[aria-pressed]:hover { border-color: var(--accent) }
+.care-fields button[aria-pressed]:active { transform: scale(.97) }
 .care-fields button:disabled:not([aria-pressed=true]),.care-save:disabled { opacity: .62 }
 .care-save { margin-top: 22px; width: 100%; min-height: 50px }
 .lc-care p[role=alert] { color: var(--danger); margin: 12px 0 0 }
 .lc-care p[role=status] { color: var(--accent); font-weight: 700 }
 .care-amount { display: flex; justify-content: space-evenly; gap: 10px; text-align: center; align-items: center }
-.care-gauge { position: relative; width: 84px; height: 144px; border-radius: 20px 20px 30px 30px; border: 2px solid #afbee7; background: #edf5ff; overflow: hidden; color: #494367 }
-.care-gauge > div { position: absolute; inset: auto 0 0; border-top: 2px solid #efc88f }
+.care-bottle { --bottle-width: 84px; width: var(--bottle-width) }
+.care-bottle > svg { display: block; width: 100%; margin-bottom: -2px }
+.bottle-teat { fill: #f8d3a8; stroke: #e0ac76; stroke-width: 2 }
+.bottle-ring { fill: #8fb2ec; stroke: #7396d6; stroke-width: 2 }
+.bottle-grip { stroke: #7396d6; stroke-width: 2; stroke-linecap: round }
+.care-gauge { position: relative; width: 100%; aspect-ratio: 84/136; border-radius: 22px 22px 30px 30px; border: 2px solid #afbee7; background: #edf5ff; overflow: hidden; color: #494367 }
+.care-gauge > div { position: absolute; inset: 0; transition: transform .42s cubic-bezier(.25,.85,.3,1.08), background-color .25s }
+.care-gauge > div::before { content: ''; position: absolute; inset: -6px -8% auto; height: 12px; border-radius: 50%; background: inherit; filter: brightness(1.05) saturate(.8) }
 .care-gauge span { position: absolute; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; transform: translateY(50%) }
 .care-gauge span:before { content: ''; height: 2px; width: 20px; background: #8996b7 }
 .care-gauge input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; touch-action: none }
@@ -29,11 +36,20 @@
 .lc-care .care-stepper input[type=number] { width: 95px; font: 850 40px/1 var(--display); text-align: center; border: none; background: none; margin: 0; padding: 0; appearance: textfield }
 .care-stepper input::-webkit-inner-spin-button { appearance: none }
 .care-stepper button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--wash); color: var(--accent) }
+.care-when { display: grid; gap: inherit; min-width: 0 }
 .care-sides { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px }
 .care-sides button { display: grid; place-items: center; padding: 18px 0; gap: 6px; border-radius: 18px }
 .care-sides button svg { color: var(--accent) }
 .care-sides strong { font: 800 28px/1.2 var(--display) }
 .care-stopwatch { display: grid; place-items: center; padding: 16px; border-radius: 16px; color: var(--accent); background: var(--wash) }
+.care-stopwatch { transition: background-color .5s, color .5s }
+.care-stopwatch[data-sleeping=true] { color: #d6cdff; background: radial-gradient(circle at 82% 22%,#fff9 0 1.5px,transparent 2px),radial-gradient(circle at 14% 62%,#fff8 0 1px,transparent 1.6px),radial-gradient(circle at 70% 76%,#fff6 0 1px,transparent 1.6px),radial-gradient(circle at 27% 24%,#fff9 0 1.5px,transparent 2px),linear-gradient(140deg,#2c2751,#54469b) }
+.care-stopwatch[data-sleeping=true] strong { color: #fff }
+@media(prefers-reduced-motion:no-preference) {
+  .care-stopwatch[data-sleeping=true] svg { animation: sleep-breath 3.6s ease-in-out infinite }
+}
+@keyframes sleep-breath { 50% { transform: scale(1.22) rotate(-9deg); filter: drop-shadow(0 0 9px #c8bbff) } }
+.care-side h1:focus { outline: none }
 .care-stopwatch strong { font: 850 44px/1.4 var(--display); color: var(--ink) }
 .care-stopwatch span { font-size: 13px; font-weight: 600 }
 .care-fields .lc-title { padding-top: 20px; border-top: 1px solid var(--line) }
@@ -60,22 +76,51 @@
 @media(max-width:380px) {
   .care-stepper { gap: 4px }
   .lc-care .care-stepper input[type=number] { width: 65px; font-size: 30px }
-  .care-gauge { width: 68px; height: 126px }
+  .care-bottle { --bottle-width: 68px }
   .care-options > div { gap: 5px }
   .care-foods button { font-size: 11px }
 }
 
 @media (min-width:960px) {
+  .lc-shell.lc-care { font-size:clamp(14px,min(.92vw,1.6vh),21px) }
   .lc-care .care-wrap {
-    width:min(89%,1680px); display:grid; align-items:start;
-    grid-template-columns:minmax(0,.82fr) minmax(0,1.15fr); grid-template-rows:auto auto auto 1fr;
-    column-gap:clamp(34px,5vw,122px); padding-top:clamp(34px,8vh,110px);
+    width:min(90%,2150px); display:grid; align-items:start; align-content:center; min-height:100dvh;
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
+    column-gap:clamp(28px,3.4vw,96px); padding-block:clamp(24px,4.5vh,90px);
   }
-  .care-wrap > .lc-row,.care-wrap > h1,.care-wrap > a { grid-column:1 }
-  .care-wrap > h1 { font-size:clamp(38px,3.7vw,75px); margin:30px 0 24px; letter-spacing:-.045em }
-  .care-wrap > a { padding:clamp(18px,1.55vw,36px) }
-  .care-wrap > form.lc-card { grid-column:2; grid-row:1/5; padding:clamp(26px,2.4vw,57px); border-radius:26px }
-  .care-wrap > .lc-row .lc-mark { width:54px; height:54px }
-  .care-wrap .care-fields { gap:clamp(22px,2vw,40px) }
-  .care-wrap .care-fields :is(label,legend) { font-size:clamp(14px,1vw,18px) }
+  .care-side > h1 { font-size:clamp(36px,3.3vw,75px); margin:.35em 0 .4em; letter-spacing:-.045em }
+  .care-side > a { padding:1.2em 1.4em; border-radius:1.35em; margin-bottom:clamp(16px,2vh,30px) }
+  .care-side > a p { font-size:1em; line-height:1.55 }
+  .care-side > a p:first-child { font-size:.88em }
+  .care-side > a img { width:3.2em; height:3.2em }
+  .care-wrap > form.lc-card { padding:clamp(24px,min(2.2vw,3.8vh),57px); border-radius:1.8em }
+  .care-side > .lc-row .lc-mark { width:3.7em; height:3.7em; border-radius:1.2em }
+  .care-side > .lc-row .lc-text { font-size:1em }
+  .care-wrap .care-recent { border-radius:1.8em; padding:1.5em }
+  .care-wrap .care-recent .lc-title { font-size:1.35em }
+  .care-wrap .care-recent .lc-list p { font-size:.91em }
+  .care-wrap .care-recent .lc-list .lc-when { font-size:1em }
+  .care-wrap .care-recent .ribbon { margin-top:.6em; padding-bottom:1em; border-bottom:1px solid var(--line) }
+  .care-wrap .care-fields { gap:clamp(18px,min(1.7vw,2.9vh),40px) }
+  .care-wrap .care-fields :is(label,legend) { font-size:1.03em }
+  .lc-care .care-wrap textarea { font-size:1.05em }
+  .lc-care .care-wrap :is(textarea,input)::placeholder { font-size:1em }
+  .care-wrap :is(input[type=date],input[type=time],input[type=search],input:not([type])) { font-size:1.05em; min-height:3.2em }
+  .care-wrap .care-fields .lc-title { font-size:1.4em }
+  .care-wrap .care-options button { min-height:3.4em; font-size:.97em; border-radius:1em }
+  .care-wrap .lc-button { min-height:3.6em; font-size:1em; border-radius:1.1em }
+  .care-wrap .care-stopwatch { padding:1.6em }
+  .care-wrap .care-stopwatch strong { font-size:3.5em }
+  .care-wrap .care-stopwatch span { font-size:.95em }
+  .care-wrap .care-when { grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); gap:12px }
+  .care-wrap .care-when label { white-space:nowrap }
+  .care-wrap .care-sides strong { font-size:2.3em }
+  .care-wrap .care-sides button { font-size:1em; padding-block:1.8em }
+  .care-wrap .care-foods { grid-template-columns:repeat(5,minmax(0,1fr)); max-height:none; overflow:visible; padding:0 }
+  .care-wrap .care-foods button { font-size:.9em; min-height:clamp(66px,8.4vh,118px) }
+  .care-wrap .care-foods button span { font-size:1.9em }
+  .care-bottle { --bottle-width:clamp(92px,min(6.6vw,11.5vh),170px) }
+  .care-gauge span { font-size:.85em }
+  .lc-care .care-stepper input[type=number] { width:2.6em; font-size:3.3em }
+  .care-wrap .care-stepper button { width:3.4em; height:3.4em }
 }

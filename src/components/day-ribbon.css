@@ -1,0 +1,29 @@
+.ribbon { --lane:1.5em; --ring:var(--card); min-width:0; padding:.2em 0 .5em; touch-action:pan-y }
+.ribbon-readout { display:flex; align-items:baseline; gap:.6em; min-height:1.6em; color:var(--muted); font-size:.9em; white-space:nowrap; overflow:hidden }
+.ribbon-readout b { color:var(--ink); font-weight:800 }
+.ribbon-lanes { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.3em .95em; margin-top:.45em }
+.ribbon-lanes > span { color:var(--muted); font-size:.8em; font-weight:650 }
+.ribbon-lane { position:relative; height:var(--lane); border-radius:.5em; cursor:crosshair;
+  background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%,linear-gradient(90deg,var(--wash),var(--canvas) 29% 71%,var(--wash)) }
+.ribbon-lanes[data-today=true] .ribbon-lane::after { content:""; position:absolute; inset:0 0 0 calc(var(--now) * 100%); border-left:2px solid var(--accent); border-radius:0 .5em .5em 0; background:color-mix(in srgb,var(--ring) 62%,transparent); pointer-events:none }
+.ribbon-sleep { position:absolute; inset-block:.2em; min-width:4px; border-radius:.35em; background:var(--tone); transform-origin:left; transition:filter .15s }
+.ribbon-dot { position:absolute; top:50%; width:.78em; height:.78em; min-width:10px; min-height:10px; translate:-50% -50%; border-radius:50%; background:var(--tone); box-shadow:0 0 0 2px var(--ring); transition:scale .18s cubic-bezier(.2,.8,.3,1.5) }
+.ribbon-dot[data-active=true] { scale:1.45; z-index:1 }
+.ribbon-sleep[data-active=true] { filter:brightness(.86) }
+.dark .ribbon-sleep[data-active=true] { filter:brightness(1.18) }
+.ribbon-axis { grid-column:2; position:relative; height:1.35em; color:var(--muted); font-size:.76em; font-weight:600 }
+.ribbon-axis span { position:absolute; display:flex; align-items:center; gap:.3em; translate:-50%; white-space:nowrap }
+.ribbon-axis span:first-child { translate:0 }
+.ribbon-axis span:last-child { translate:-100% }
+.ribbon-axis svg { width:1.05em; height:1.05em }
+.ribbon-strip { position:relative; height:1em; border-radius:.4em; background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%,var(--canvas) }
+.ribbon-strip .ribbon-sleep { inset-block:.1em }
+@media (prefers-reduced-motion:no-preference) {
+  .ribbon-sleep { animation:ribbon-grow .42s cubic-bezier(.2,.8,.25,1) calc(var(--step) * 45ms) both }
+  .ribbon-dot { animation:ribbon-pop .3s cubic-bezier(.2,.8,.3,1.4) calc(var(--step) * 45ms + .1s) both }
+}
+@keyframes ribbon-grow { from { transform:scaleX(0) } }
+@keyframes ribbon-pop { from { opacity:0; transform:scale(.2) } }
+@media (forced-colors:active) {
+  .ribbon-sleep,.ribbon-dot { background:CanvasText; forced-color-adjust:none }
+}

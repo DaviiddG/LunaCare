@@ -20,7 +20,9 @@ En los modos locales, cualquier persona con acceso al mismo perfil del navegador
 
 Toca el nombre del bebé para cambiar de perfil. Puedes registrar sueño, lactancia, biberón, pañales y sólidos. En el registro manual del sueño selecciona la fecha de despertar. Si el inicio es posterior a la hora final, LunaCare usa la noche anterior. El resumen divide los intervalos por días locales y evita sumar dos veces los minutos coincidentes.
 
-El historial muestra las cinco categorías del panel y permite filtrarlas. Reportes permite revisar semanas y meses anteriores. En Luna, prueba «Resumen de hoy» o «Fórmula 90 ml». Cada propuesta requiere confirmación para guardarse.
+El historial muestra las cinco categorías del panel y permite filtrarlas. La cinta de 24 horas coloca cada sueño, comida y pañal en su momento del día. Reportes permite revisar semanas y meses anteriores. Los promedios cuentan solo días completos: excluyen el día en curso y el primero del diario.
+
+En Luna, prueba «Resumen de hoy», «¿Cuándo fue la última toma?», «Resumen de la semana» o «Fórmula 90 ml». Cada propuesta requiere confirmación para guardarse. En la demo y el diario local, las preguntas abiertas se responden con ideas guardadas en la aplicación, sin usar Gemini. Las preguntas sobre síntomas o medicinas se responden siempre en el dispositivo y remiten al pediatra o a urgencias, salvo que hayas activado «Preguntar a Gemini».
 
 En una cuenta, Luna distingue saludos y comandos de las preguntas generales. Si una pregunta necesita Gemini, el texto se conserva como borrador hasta pulsar «Enviar a Gemini». También puedes entrar con «Preguntar a Gemini». Ese modo se mantiene hasta volver a Bitácora o cerrar el chat. Cada consulta es independiente.
 

@@ -1,19 +1,39 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useBabies } from '../hooks/useBabies'
 import { useAuth } from '../hooks/useAuth'
+import { useJournal } from '../hooks/useJournal'
+import { useMedia } from '../hooks/useMedia'
+import { announce } from '../lib/announce'
 import { type Kind, names } from '../lib/journal'
 import { LunaDayCard } from './LunaDayCard'
-import { Mark } from './JournalUI'
+import { ActivityList, Mark } from './JournalUI'
+import { DayRibbon } from './DayRibbon'
 import '../pages/journal.css'
 import './care.css'
 
 type Save = (ids: { user_id: string; baby_id: string }) => Promise<{ data: unknown[] | null; error: unknown }>
 
-export function CareForm({ kind, children, save, disabled, label }: {
-  kind: Kind; children: ReactNode; save?: Save; disabled?: boolean; label?: string
+// Wide screens have room for the context that helps decide what to write down.
+function RecentCare({ kind }: { kind: Kind }) {
+  const { journal, items, now, loading, error } = useJournal()
+  if (loading || error) return null
+  const recent = items.filter(item => item.kind === kind).slice(0, 3)
+  return <section className="lc-card care-recent">
+    <h2 className="lc-title">Para orientarte</h2>
+    <DayRibbon journal={journal} items={items} day={now} now={now} />
+    {recent.length ? <ActivityList items={recent} now={now} full />
+      : <p className="lc-quiet">Este será el primer registro de {names[kind].toLowerCase()}.</p>}
+  </section>
+}
+
+export function CareForm({ kind, children, save, disabled, label, detail }: {
+  kind: Kind; children: ReactNode; save?: Save; disabled?: boolean; label?: string; detail?: string
 }) {
+  const wide = useMedia('(min-width: 960px)')
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
   const navigate = useNavigate()
   const { selectedBaby } = useBabies()
   const { user } = useAuth()
@@ -29,6 +49,7 @@ export function CareForm({ kind, children, save, disabled, label }: {
       const result = await save({ user_id: user.id, baby_id: selectedBaby.id })
       if (result.error || !result.data?.length) throw Error()
       window.dispatchEvent(new Event('luna-action-completed'))
+      announce({ kind, title: names[kind] + ' en el diario', detail: [selectedBaby.name, detail].filter(Boolean).join(' · ') })
       navigate('/', { replace: true })
     } catch {
       setError(true)
@@ -36,14 +57,17 @@ export function CareForm({ kind, children, save, disabled, label }: {
     }
   }
 
-  return <main className="lc-shell lc-care">
+  return <main className={'lc-shell lc-care lc-' + kind}>
     <div className="care-wrap">
+      <div className="care-side">
       <div className="lc-row">
         <button type="button" className="lc-text" onClick={() => navigate('/')}><ArrowLeft size={17}/>Volver al inicio</button>
         <Mark kind={kind} />
       </div>
-      <h1>{kind === 'diapers' ? 'Cambio de pañal' : names[kind]}</h1>
+      <h1 ref={heading} tabIndex={-1}>{kind === 'diapers' ? 'Cambio de pañal' : names[kind]}</h1>
       <LunaDayCard babyId={selectedBaby?.id} name={selectedBaby?.name} kind={kind} />
+      {wide && <RecentCare kind={kind} />}
+      </div>
       <form onSubmit={submit} className="lc-card">
         <fieldset className="care-fields" disabled={busy}>{children}</fieldset>
         {error && <p role="alert">No pudimos confirmar el guardado. Revisa el historial antes de repetirlo.</p>}

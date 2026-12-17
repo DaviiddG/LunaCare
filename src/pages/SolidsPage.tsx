@@ -39,7 +39,7 @@ export function SolidsPage() {
     setFoods(prev => prev.includes(name) ? prev.filter(item => item !== name) : [...prev, name])
     setQuery('')
   }
-  return <CareForm kind="solids" disabled={!foods.length} label="Guardar sólidos"
+  return <CareForm kind="solids" disabled={!foods.length} label="Guardar sólidos" detail={foods.join(', ')}
     save={ids => dbHelpers.insertSolids({ ...ids, foods, amount: amount.trim() || 'Varios', observations: notes.trim() })}>
     <label>Alimentos
       <input type="search" maxLength={55} placeholder="Busca o añade un alimento" value={query} onChange={e => setQuery(e.target.value)}

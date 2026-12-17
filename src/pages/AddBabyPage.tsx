@@ -69,18 +69,18 @@ export function AddBabyPage() {
 
     return (
         <main className="profile-page">
-            <div className="profile-stage">
+            <div className="profile-stage" data-gender={gender || 'bebé'}>
                 <header>
                     <Brand />
                     <button className="lc-text" type="button"
                         onClick={() => firstLocal ? exitDemo() : navigate(babies.length ? '/' : '/settings')}>
                         <ArrowLeft size={17} />
-                        {firstLocal ? 'Volver al acceso' : babies.length ? 'Volver al inicio' : 'Configuración'}
+                        {firstLocal ? 'Volver al acceso' : babies.length ? 'Volver al inicio' : 'Ajustes'}
                     </button>
                 </header>
                 <div className="profile-preview">
                     <div className="profile-orbit">
-                        <Star aria-hidden="true" /><Star aria-hidden="true" /><Star aria-hidden="true" />
+                        {[0, 1, 2].map(star => <Star aria-hidden="true" key={gender + star} />)}
                         <BabyAvatar photo={imagePreview} gender={gender} animate />
                     </div>
                     <p>{name.trim() || 'Tu bebé'}</p>

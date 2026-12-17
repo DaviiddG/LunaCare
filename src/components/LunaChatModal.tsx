@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { subDays } from 'date-fns';
 import {
-    ArrowUp, Check, ChevronRight, ImagePlus, LoaderCircle, Mic, Moon, NotebookPen, SlidersHorizontal,
-    Sparkles, Square, Trash2, Utensils, Volume2, X,
+    ArrowUp, CalendarRange, Check, ChevronRight, ImagePlus, LoaderCircle, Mic, Moon, NotebookPen, SlidersHorizontal,
+    Sparkles, Square, Timer, Trash2, Volume2, X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useBabies } from '../hooks/useBabies';
 import { dbHelpers } from '../lib/db';
 import { isDemo, isLocal, preferences } from '../lib/demo';
-import { lunaDay } from '../lib/lunaDay';
+import { lunaDay, lunaLast, lunaWeek } from '../lib/lunaDay';
+import { localIdea } from '../lib/lunaAnswers';
 import { readIntent, type Proposal } from '../lib/lunaIntent';
 import { LunaSettingsModal } from './LunaSettingsModal';
 import './luna-chat.css';
@@ -29,7 +30,8 @@ type VoiceWindow = Window & { SpeechRecognition?: new () => Recognition; webkitS
 const questions = [
     { Icon: NotebookPen, title: 'Resumen de hoy' },
     { Icon: Moon, title: '¿Cuánto durmió hoy?' },
-    { Icon: Utensils, title: 'Tomas y sólidos de hoy' },
+    { Icon: Timer, title: '¿Cuándo fue la última toma?' },
+    { Icon: CalendarRange, title: 'Resumen de la semana' },
 ];
 const localMode = isLocal ? 'Modo local' : isDemo ? 'Demo local' : 'Bitácora';
 const saveError = 'No pude confirmar el guardado. Revisa el historial antes de repetir el registro.';
@@ -67,7 +69,11 @@ function Conversation({ userId, babyId, name, onClose }: {
     const controller = useRef<AbortController | null>(null);
     const recognition = useRef<Recognition | null>(null);
     const attachment = useRef<HTMLInputElement>(null);
+    const composer = useRef<HTMLTextAreaElement>(null);
+    const proposal = useRef<HTMLElement>(null);
     const busy = useRef(false);
+    const openQuestions = useRef(0);
+    const givenIdeas = useRef(new Set<string>());
     const disabled = loading || !!pending || !userId || !babyId;
 
     useEffect(() => {
@@ -95,6 +101,13 @@ function Conversation({ userId, babyId, name, onClose }: {
             modal.close();
         };
     }, [babyId, userId]);
+
+    // Keep typing without reaching for the mouse. A proposal takes focus so it is read first,
+    // but never its save button: a second Enter must not confirm a record.
+    useEffect(() => {
+        if (pending) proposal.current?.focus();
+        else if (window.matchMedia('(pointer: fine)').matches) composer.current?.focus();
+    }, [pending]);
 
     useEffect(() => {
         if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
@@ -145,16 +158,22 @@ function Conversation({ userId, babyId, name, onClose }: {
                 const date = intent.yesterday ? subDays(new Date(), 1) : new Date();
                 const lines = await lunaDay(babyId, intent.summary, date);
                 await append('assistant', (activeTone ? '¡Vamos al resumen! ' : '') + (intent.yesterday ? 'Ayer' : 'Hoy') + ' con ' + name + '\n' + lines);
+            } else if ('last' in intent) {
+                await append('assistant', await lunaLast(babyId, intent.last));
+            } else if ('week' in intent) {
+                await append('assistant', 'Últimos 7 días con ' + name + '\n' + await lunaWeek(babyId, intent.week));
             } else if ('proposal' in intent) {
                 setPending(intent.proposal);
             } else if ('general' in intent) {
-                await append('assistant', 'Aquí puedo consultar tu diario y preparar registros. Para preguntas generales con Gemini, inicia sesión en una cuenta de LunaCare.');
+                await append('assistant', localIdea(content, {
+                    name: name || 'tu bebé', last: await lunaLast(babyId, 'day'), turn: openQuestions.current++, given: givenIdeas.current,
+                }));
             } else {
                 await append('assistant', intent.answer);
             }
         } catch (cause) {
             if (!signal.aborted) {
-                if (!question) setInput(text);
+                if (!question) setInput(current => current || text);
                 setError(consult && cause instanceof Error ? cause.message : 'No pude consultar la bitácora. Inténtalo de nuevo.');
             }
         } finally {
@@ -189,6 +208,7 @@ function Conversation({ userId, babyId, name, onClose }: {
         const result = await dbHelpers.deleteAiConversations(babyId).catch(() => null);
         if (result && !result.error) {
             setMessages([]);
+            givenIdeas.current.clear();
             setConsult(false);
             setReview(false);
             setImage(null);
@@ -241,8 +261,9 @@ function Conversation({ userId, babyId, name, onClose }: {
 
     return (
         <dialog ref={dialog} className="luna-chat-shell" aria-labelledby="luna-chat-title"
+            onClick={event => { if (event.target === event.currentTarget && !input.trim() && !pending && !settings) onClose(); }}
             onCancel={event => { event.preventDefault(); if (settings) setSettings(false); else onClose(); }}>
-            <header className="luna-chat-header" inert={settings}>
+            <div className="luna-chat-header" inert={settings}>
                 <img src={avatar} alt="" className="luna-chat-avatar" />
                 <div className="luna-chat-heading">
                     <h2 id="luna-chat-title">Luna</h2>
@@ -251,7 +272,7 @@ function Conversation({ userId, babyId, name, onClose }: {
                 {messages.length > 0 && <button className="luna-chat-icon" disabled={disabled} onClick={clear} aria-label="Borrar conversación"><Trash2 size={19} /></button>}
                 <button className="luna-chat-icon" onClick={() => setSettings(true)} aria-label="Configurar Luna"><SlidersHorizontal size={20} /></button>
                 <button className="luna-chat-icon" onClick={onClose} aria-label="Cerrar conversación"><X size={22} /></button>
-            </header>
+            </div>
             <div inert={settings} className="luna-chat-scroll" ref={scroll}>
                 {notice && <p role="status" className="luna-chat-notice">{notice}</p>}
                 {!loading && messages.length === 0 && (
@@ -284,7 +305,7 @@ function Conversation({ userId, babyId, name, onClose }: {
                         </article>
                     ))}
                 </div>
-                {pending && <section className="luna-action-card">
+                {pending && <section className="luna-action-card" ref={proposal} tabIndex={-1} aria-label="Registro por confirmar">
                     <h3>{pending.title} · {name}</h3>
                     <p>{pending.details}</p>
                     <div className="luna-action-buttons">
@@ -298,7 +319,9 @@ function Conversation({ userId, babyId, name, onClose }: {
             <footer className="luna-chat-footer" inert={settings}>
                 {!pending && <div className="luna-chat-quick">
                     {!consult && messages.length > 0 && <>
-                        <button disabled={disabled} onClick={() => send('Resumen de hoy')}>Resumen</button>
+                        <button disabled={disabled} onClick={() => send('Resumen de hoy')}>Hoy</button>
+                        <button disabled={disabled} onClick={() => send('¿Cuándo fue el último cuidado?')}>Último cuidado</button>
+                        <button disabled={disabled} onClick={() => send('Resumen de la semana')}>Semana</button>
                         <button disabled={disabled} onClick={() => send('Ayuda')}>Ejemplos</button>
                     </>}
                     {!isDemo && <button disabled={loading || listening} onClick={() => {
@@ -326,9 +349,9 @@ function Conversation({ userId, babyId, name, onClose }: {
                             {listening ? <Square size={20} /> : <Mic size={20} />}
                         </button>
                     </>}
-                    <textarea aria-label="Mensaje para Luna" maxLength={4000} rows={2} value={input}
+                    <textarea aria-label="Mensaje para Luna" maxLength={4000} rows={2} value={input} ref={composer}
                         placeholder={consult ? 'Pregunta a Gemini…' : 'Saluda, pregunta por hoy o anota un cuidado…'}
-                        disabled={disabled} onChange={e => setInput(e.target.value)}
+                        disabled={!!pending || !userId || !babyId} onChange={e => setInput(e.target.value)}
                         onKeyDown={e => {
                             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                                 e.preventDefault();

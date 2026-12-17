@@ -31,7 +31,7 @@ export function DietPage() {
   }
 
   const total = read('Izquierdo') + read('Derecho')
-  return <CareForm kind="diet" disabled={!total} label="Finalizar lactancia"
+  return <CareForm kind="diet" disabled={!total} label="Finalizar lactancia" detail={Math.max(1, Math.round(total / 60)) + ' min'}
     save={ids => {
       toggle()
       return dbHelpers.insertDiet({

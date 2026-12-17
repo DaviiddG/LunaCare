@@ -11,7 +11,7 @@ export function DiapersPage() {
   const extra = details ? [texture, color].filter(Boolean).join(', ') : ''
   const stored = status === 'Pipí' ? 'Pipi' : status === 'Popó' ? 'Popo' : status
 
-  return <CareForm kind="diapers" label="Finalizar registro" disabled={!status}
+  return <CareForm kind="diapers" label="Finalizar registro" disabled={!status} detail={status}
     save={ids => dbHelpers.insertDiaper({
       ...ids, status: extra ? stored + ' (' + extra + ')' : stored, observations: notes.trim(),
     })}>

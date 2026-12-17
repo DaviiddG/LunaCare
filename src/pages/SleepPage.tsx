@@ -56,7 +56,9 @@ export function SleepPage() {
     const elapsed = useTimer(startTime);
     const isSleeping = startTime !== null;
     const [sleepType, setSleepType] = useState<'siesta' | 'nocturno'>(() =>
-        startTime && preferences.getItem(timerKey + ':type') === 'siesta' ? 'siesta' : 'nocturno');
+        startTime ? preferences.getItem(timerKey + ':type') === 'siesta' ? 'siesta' : 'nocturno'
+            // Suggest the usual choice for this time of day. It can still be changed.
+            : new Date().getHours() >= 7 && new Date().getHours() < 19 ? 'siesta' : 'nocturno');
     const saveError = 'No se pudo confirmar el guardado. Revisa el historial antes de repetir el registro.';
 
     const saveSleep = async (start: Date, end: Date, observations: string) => {
@@ -129,7 +131,7 @@ export function SleepPage() {
     }
 
     return <CareForm kind="sleep">
-      <div className="care-stopwatch">
+      <div className="care-stopwatch" data-sleeping={isSleeping}>
         {isSleeping ? <MoonStar /> : <Sun />}
         <strong>{elapsed}</strong>
         <span>{isSleeping ? 'Durmiendo desde las ' + format(startTime, 'HH:mm') : 'Cronómetro de sueño'}</span>
@@ -142,12 +144,14 @@ export function SleepPage() {
       </button>
       {timerStatus && <p role="status">{timerStatus}</p>}
       <h2 className="lc-title">Registro manual</h2>
+      <div className="care-when">
       <label>Fecha de despertar
         <input type="date" value={wakeDate} max={format(new Date(),'yyyy-MM-dd')} onChange={e => { setWakeDate(e.target.value); clearMessage() }} />
       </label>
       <div className="care-sides">
         <label>Hora de inicio<input type="time" value={manualStart} onChange={e => { setManualStart(e.target.value); clearMessage() }} /></label>
         <label>Hora de fin<input type="time" value={manualEnd} onChange={e => { setManualEnd(e.target.value); clearMessage() }} /></label>
+      </div>
       </div>
       {manualEnd && manualStart > manualEnd && <p>Este sueño empezó el día anterior al despertar.</p>}
       {isDemo && <Notes value={notes} setValue={text => {setNotes(text); clearMessage()}} hint="¿Cómo fue el despertar?" />}

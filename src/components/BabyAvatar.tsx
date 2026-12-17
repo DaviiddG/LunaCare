@@ -79,6 +79,7 @@ export function GenderChoice({ value, onChange }: { value: string; onChange: (ge
     <legend>Género</legend>
     <div>{choices.map(([id, title]) => <label key={id}>
       <input type="radio" name={group} value={id} checked={value === id} onChange={() => onChange(id)} />
+      {(id === 'niño' || id === 'niña') && <span aria-hidden="true"><BabyAvatar gender={id} /></span>}
       {title}
     </label>)}</div>
   </fieldset>

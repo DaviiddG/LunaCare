@@ -1,7 +1,8 @@
 .baby-portrait { display:block; width:100%; height:100%; flex:none; border-radius:50%; object-fit:cover; overflow:hidden }
 .baby-live .baby-turn { transform-origin:100px 159px; animation:baby-turn .53s cubic-bezier(.21,.76,.22,1) both }
 .baby-live .baby-tuft { transform-origin:100px 62px; animation:baby-tuft .56s ease-out both }
-.baby-live .baby-blink { animation:baby-blink .46s linear }
+.baby-live .baby-blink { animation:baby-blink .46s linear,baby-idle-blink 5.4s 1.6s infinite }
+.baby-live .baby-head { transform-origin:100px 168px; animation:baby-sway 6.5s 1.1s ease-in-out infinite }
 .baby-live .baby-bow { transform-origin:135px 37px; animation:baby-bow .48s .1s ease-out both }
 @keyframes baby-turn {
   0% { transform:translateY(19px) scale(.8) rotate(-10deg); opacity:.2 }
@@ -15,17 +16,22 @@
   100% { transform:none }
 }
 @keyframes baby-blink { 0%,28% { transform:scaleY(.14) } 50%,100% { transform:scaleY(1) } }
+@keyframes baby-idle-blink { 0%,43%,47%,51%,55%,100% { transform:scaleY(1) } 45%,53% { transform:scaleY(.1) } }
+@keyframes baby-sway { 0%,100% { transform:none } 28% { transform:rotate(-2.4deg) } 72% { transform:rotate(2.4deg) } }
 @keyframes baby-bow {
   0% { transform:scale(.1) rotate(-35deg) }
   56% { transform:scale(1.15) rotate(7deg) }
   100% { transform:none }
 }
 @media (prefers-reduced-motion:reduce) {
-  .baby-live :is(.baby-turn,.baby-blink,.baby-tuft,.baby-bow) { animation:none }
+  .baby-live :is(.baby-turn,.baby-blink,.baby-tuft,.baby-bow,.baby-head) { animation:none }
 }
 .baby-gender { min-width:0; color:var(--ink); font:700 14px/1.4 var(--body); container-type:inline-size }
 .baby-gender > div { display:grid; grid-template-columns:1fr 1fr 1fr 1.48fr; gap:9px; margin-top:10px }
 .baby-gender label { display:flex; align-items:center; justify-content:center; position:relative; min-height:48px; border:1px solid var(--line); color:var(--muted); background:var(--card); border-radius:14px; font-size:13px; cursor:pointer; transition:background-color .18s,border-color .18s }
+.baby-gender label > span { width:2.2em; height:2.2em; flex:none; margin-right:.55em; transition:transform .28s cubic-bezier(.2,.8,.3,1.5) }
+.baby-gender label:hover > span { transform:scale(1.1) rotate(-5deg) }
+.baby-gender label:has(:checked) > span { transform:scale(1.16) }
 .baby-gender input { position:absolute; width:100%; height:100%; opacity:0; cursor:pointer }
 .baby-gender label:hover { border-color:var(--accent) }
 .baby-gender label:has(:checked) { color:var(--accent); border-color:var(--accent); background:var(--wash); box-shadow:inset 0 0 0 .5px var(--accent) }
