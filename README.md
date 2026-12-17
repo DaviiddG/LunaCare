@@ -2,6 +2,8 @@
 
 Diario de cuidados del bebé en español, construido con React, TypeScript y Vite.
 
+**[Ver la aplicación](https://luna-care-three.vercel.app)**
+
 ## Abrir en este equipo
 
 Con Node.js 22.20 o posterior, abre la carpeta del proyecto y ejecuta `npm ci` si es una instalación nueva. Con las dependencias instaladas, `npm start` abre [LunaCare](http://127.0.0.1:5173/) en el navegador. Mantén el proceso abierto. Usa siempre la misma dirección, puerto y perfil del navegador para acceder a los mismos datos locales.
@@ -42,3 +44,43 @@ La función [`/api/chat`](api/chat.ts) verifica una sesión de Supabase y está 
 - `npm run lint` revisa el código.
 - `npm run build` comprueba TypeScript y genera la aplicación en `dist`.
 - `npm run preview -- --host 127.0.0.1` sirve la compilación. Tras una primera carga completa, la versión compilada conserva los recursos para abrir el diario local sin red. El clima y las consultas remotas sí requieren conexión.
+
+## Tecnologías
+
+| Parte | Herramientas |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, Motion |
+| Backend | Supabase (PostgreSQL y Auth) y una función serverless en Vercel |
+| Inteligencia artificial | Gemini 3.5 Flash-Lite para consultas generales y acciones locales en la bitácora |
+| Integración continua | GitHub Actions |
+
+## Estructura
+
+```
+api/              función serverless que habla con Gemini
+src/
+├── pages/        pantallas (inicio, sueño, biberón, pañales, reportes…)
+├── components/   chat de Luna, perfiles y componentes de interfaz
+├── contexts/     sesión y bebé seleccionado
+└── lib/          acceso a datos, Gemini y utilidades
+supabase/sql/     ajustes de la base de datos
+```
+
+## Capturas de la versión anterior
+
+Las siguientes capturas usan datos de ejemplo.
+
+![Inicio de LunaCare](docs/screenshots/inicio.png)
+
+| Reportes | Historial del día |
+|---|---|
+| ![Reportes](docs/screenshots/reportes.png) | ![Historial](docs/screenshots/historial.png) |
+
+<p>
+  <img src="docs/screenshots/inicio-movil.png" width="31%" alt="Inicio en el celular">
+  <img src="docs/screenshots/sueno-movil.png" width="31%" alt="Registro de sueño en el celular">
+</p>
+
+## Equipo
+
+Proyecto desarrollado por un equipo de cuatro personas, liderado por Oscar David González Ibáñez ([@DaviiddG](https://github.com/DaviiddG)), a cargo del frontend y el backend.
