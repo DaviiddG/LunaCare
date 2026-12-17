@@ -1,0 +1,136 @@
+.lc-day {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(ellipse at 92% 117%, #ffdcc7 6%, transparent 50%), linear-gradient(112deg,#eeeaff 10%,#e2d9ff 50%,#b5adf2);
+  border-radius: 28px;
+  padding: 34px 44px;
+  color: #302a58;
+}
+.dark .lc-day { background: radial-gradient(ellipse at 88% 125%, #925878, transparent 52%), linear-gradient(110deg,#2c2948,#4a4087); color: var(--ink) }
+.lc-nightlight { position: absolute; top: 0; right: 0; height: 100%; z-index: -1; mask-image: linear-gradient(90deg,transparent,black 20%); pointer-events: none }
+.lc-date { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #645c8b }
+.lc-date span:first-letter,.lc-history h2:first-letter { text-transform: uppercase }
+.lc-day h1 { font: 850 clamp(36px,4vw,50px)/1.2 var(--display); letter-spacing: -.045em; margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; column-gap: .24em; max-width: 60% }
+.lc-day h1 button { display: flex; align-items: center; text-align: left; color: #654aba; gap: 10px; max-width: 100%; min-height: 42px; border-radius: 8px; letter-spacing: inherit }
+.lc-day h1 button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lc-day h1 button svg { width: 30px; height: 30px; background: #ffffff78; border-radius: 50%; padding: 4px; flex-shrink: 0; transition: transform .16s }
+.lc-day h1 button:hover svg { transform: translateY(2px); background: #fff }
+.lc-totals { display: flex; margin-top: 24px }
+.lc-totals > div { display: flex; flex-direction: column; gap: 2px; padding: 0 32px; border-left: 1px solid #8179ad44 }
+.lc-totals > div:first-child { padding-left: 0; border: 0 }
+.lc-totals strong { font: 850 27px/1.15 var(--display); letter-spacing: -.9px }
+.lc-totals span { font-size: 14px; color: #605880 }
+.dark :is(.lc-totals span,.lc-date,.lc-day h1 button) { color: #d6cdff }
+.dark .lc-day h1 button svg { background: #ffffff22 }
+.lc-register { margin: 30px 0 }
+.lc-actions { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-top: 14px }
+.lc-sleep { --tone: #7860d2; --tint: #eeeaff }
+.lc-diet { --tone: #da587c; --tint: #ffe9ef }
+.lc-bottle { --tone: #387cc3; --tint: #e3f1ff }
+.lc-diapers { --tone: #c27a26; --tint: #fff1d9 }
+.lc-solids { --tone: #208975; --tint: #dbf6ed }
+.lc-mark { color: var(--tone); background: var(--tint); display: grid; place-items: center; width: 42px; height: 42px; border-radius: 15px; flex: none }
+.lc-mark svg { width: 53%; height: 53%; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: color-mix(in srgb,var(--tone) 14%,transparent) }
+.lc-action { display: flex; gap: 13px; align-items: center; min-width: 0; padding: 22px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; transition: transform .18s, border-color .18s }
+.lc-action:hover { border-color: var(--tone); transform: translateY(-2px) }
+.lc-action:active { transform: translateY(0) scale(.98) }
+.lc-action > svg { flex-shrink: 0; margin-left: auto; color: var(--muted) }
+.lc-action .lc-mark { width: 48px; height: 48px; border-radius: 16px }
+.lc-action b { font-size: 15px; display: block; letter-spacing: -.3px; font-weight: 800 }
+.lc-action small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px }
+.lc-columns { display: grid; grid-template-columns: 1.28fr 1fr; gap: 20px }
+.lc-list > li { display: flex; align-items: center; gap: 14px; padding: 13px 0 }
+.lc-list li + li { border-top: 1px solid var(--line) }
+.lc-list li:last-child { padding-bottom: 0 }
+.lc-list li > div { min-width: 0; overflow-wrap: anywhere }
+.lc-list p { color: var(--muted); font-size: 13px; margin-top: 2px }
+.lc-list .lc-when { text-align: right; margin-left: auto; flex: none; font-weight: 700; font-size: 14px }
+.lc-when p { font-weight: 500; font-size: 12px }
+.lc-list .lc-notes { color: var(--ink); margin-top: 6px; font-size: 13px; white-space: pre-line }
+.lc-history { max-width: 780px; margin: auto }
+.lc-history h1 { font: 850 34px/1.2 var(--display); margin-top: 12px; letter-spacing: -1px; overflow-wrap: anywhere }
+.lc-history .lc-card { margin-bottom: 18px }
+.lc-history h2 { font-size: 18px; margin-bottom: 8px }
+.lc-filter { display: flex; flex-wrap: wrap; margin: 20px 0; gap: 7px }
+.lc-filter button { padding: 0 16px; min-height: 40px; border-radius: 20px; font-size: 13px; font-weight: 700; background: var(--card); border: 1px solid var(--line) }
+.lc-filter button:hover { border-color: var(--accent) }
+.lc-filter button[aria-pressed=true] { background: #6854c6; color: white; border-color: transparent }
+@media(max-width:1150px) {
+  .lc-actions { gap: 10px }
+  .lc-action { padding: 18px 12px; gap: 9px }
+  .lc-action .lc-mark { width: 40px; height: 40px; border-radius: 14px }
+  .lc-action > svg { width: 16px }
+  .lc-action small { font-size: 11px }
+
+  .lc-day { padding: 28px 32px }
+}
+@media(max-width:970px) {
+  .lc-action { position: relative; flex-direction: column; align-items: start; gap: 8px; padding: 14px }
+  .lc-action > svg { position: absolute; top: 18px; right: 12px }
+  .lc-nightlight { right: -5% }
+  .lc-columns { grid-template-columns: 1fr 1fr; gap: 14px }
+  .lc-columns .lc-card { padding: 16px }
+  .lc-columns .lc-title { font-size: 19px }
+}
+@media(max-width:790px) {
+  .lc-columns { grid-template-columns: 1fr }
+  .lc-day { padding: 26px }
+  .lc-nightlight { right: -8% }
+  .lc-totals > div { padding: 0 20px }
+  .lc-day h1 { max-width: 62%; font-size: 34px }
+  .lc-totals strong { font-size: 23px }
+}
+@media(max-width:670px) {
+  .lc-actions { grid-template-columns: repeat(6,1fr) }
+  .lc-action { grid-column: span 2; align-items: center; text-align: center; padding: 14px 4px; border-radius: 16px }
+  .lc-action:nth-last-child(-n+2) { grid-column: span 3; flex-direction: row; gap: 10px; text-align: left; padding: 14px }
+  .lc-action:nth-last-child(-n+2) > svg { display: none }
+  .lc-day { padding: 22px; border-radius: 22px }
+  .lc-day h1 { display: block; width: 57%; line-height: 1.05; font-size: 30px; margin-top: 16px }
+  .lc-nightlight { height: 78%; right: -9% }
+  .lc-totals { gap: 0; margin-top: 16px; border-top: 1px solid #837aa840; padding-top: 16px; justify-content: space-between }
+  .lc-totals > div { padding: 0; width: 30%; align-items: center }
+  .lc-totals > div:first-child { width: 40%; align-items: start }
+  .lc-register { margin: 22px 0 }
+}
+@media(max-width:540px) {
+  .lc-day { padding: 18px }
+  .lc-nightlight { height: 70%; right: -13%; mask-image: radial-gradient(ellipse 49% 68% at 53% 35%, black 63%, transparent 100%) }
+  .lc-day h1 { font-size: 27px }
+  .lc-day h1 button { gap: 6px }
+  .lc-day h1 button svg { width: 24px; height: 24px }
+  .lc-totals { margin-top: 10px; padding-top: 14px }
+  .lc-totals strong { font-size: 20px }
+  .lc-totals span, .lc-date { font-size: 12px }
+  .lc-action b { font-size: 14px }
+  .lc-action > svg { top: 10px; right: 8px; width: 14px }
+  .lc-list > li { gap: 10px }
+  .lc-list p { font-size: 12px }
+  .lc-list .lc-when p { font-size: 11px }
+  .lc-history h1 { font-size: 28px }
+  .lc-filter { gap: 5px }
+  .lc-filter button { padding: 0 12px }
+  .lc-actions { gap: 8px; margin-top: 12px }
+}
+@media(max-width:390px) {
+  .lc-nightlight { height: 63%; right: -11%; top: 5% }
+  .lc-totals strong { font-size: 18px }
+  .lc-action:nth-last-child(-n+2) { padding: 12px 8px; gap: 7px }
+  .lc-action .lc-mark { width: 34px; height: 34px; border-radius: 12px }
+  .lc-action small { font-size: 10px }
+  .lc-action > svg { display: none }
+  .lc-day h1 { font-size: 24px }
+  .lc-action b { font-size: 13px }
+}
+.lc-short-date { display: none }
+@media(max-width:425px) {
+  .lc-long-date { display: none }
+  .lc-short-date { display: block }
+}
+@media(min-width:391px) and (max-width:540px) {
+  .lc-nightlight { right: -9% }
+}
+@media(min-width:671px) and (max-width:790px) {
+  .lc-day h1 { font-size: 29px }
+}

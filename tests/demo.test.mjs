@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openTab } from './storage.mjs';
+
+test('la demo conserva registros al recargar y se restablece sin tocar las otras sesiones', async () => {
+    const storage = openTab('1');
+    storage.setItem('theme', 'dark');
+    storage.setItem('lunacare:local:records:v1', 'private');
+    const { demoDb: db } = await import('../src/lib/demoDb.ts');
+    const { getDemoUser, preferences, resetDemo, exitDemo, isLocal } = await import('../src/lib/demo.ts');
+    assert.equal(isLocal, false);
+    const user = getDemoUser();
+    const { data: [baby] } = await db.getAllBabyProfiles(user.id);
+    assert.equal(baby.name, 'Emilia');
+    const before = await db.getDiapers(baby.id);
+    assert.ok(before.data.length > 0);
+    const entry = { user_id: user.id, baby_id: baby.id, status: 'Mojado', observations: 'Prueba' };
+    const saved = await db.insertDiaper(entry);
+    const { demoDb: reloaded } = await import('../src/lib/demoDb.ts?reload');
+    const after = await reloaded.getDiapers(baby.id);
+    assert.equal(after.data.length, before.data.length + 1);
+    assert.equal(after.data[0].id, saved.data[0].id);
+    preferences.setItem('theme', 'light');
+    assert.equal(storage.getItem('theme'), 'dark');
+    resetDemo();
+    assert.equal(storage.getItem('lunacare:local:records:v1'), 'private');
+    assert.equal(preferences.getItem('theme'), null);
+    assert.equal((await db.getDiapers(baby.id)).data.length, 0);
+    exitDemo();
+    assert.equal(sessionStorage.getItem('lunacare:demo'), null);
+    assert.equal(window.location.pathname, '/login');
+});

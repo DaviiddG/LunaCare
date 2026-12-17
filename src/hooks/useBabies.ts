@@ -1,5 +1,16 @@
-import { useContext } from 'react';
-import { BabiesContext } from '../contexts/BabiesContext';
+import { createContext, useContext } from 'react';
+import type { Baby } from '../contexts/BabiesContext';
+
+interface BabiesContextType {
+    babies: Baby[];
+    selectedBaby: Baby | null;
+    setSelectedBaby: (baby: Baby | null) => void;
+    fetchBabies: () => Promise<void>;
+    loading: boolean;
+    error: string | null;
+}
+
+export const BabiesContext = createContext<BabiesContextType | null>(null);
 
 export const useBabies = () => {
     const context = useContext(BabiesContext);

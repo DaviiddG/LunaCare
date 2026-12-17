@@ -1,6 +1,9 @@
 ﻿import { supabase } from './supabase';
 
-export const dbHelpers = {
+import { isDemo } from './demo';
+import { demoDb } from './demoDb';
+
+const remoteDb = {
     // Diets
     async insertDiet(data: { type: string; amount: number; observations: string; user_id: string; baby_id: string }) {
         const { data: result, error } = await supabase
@@ -26,7 +29,7 @@ export const dbHelpers = {
     },
 
     // Sleep
-    async insertSleepLog(data: { start_time: string; end_time: string; duration: string; user_id: string; baby_id: string }) {
+    async insertSleepLog(data: { start_time: string; end_time: string; duration: string; user_id: string; baby_id: string; observations?: string; type?: 'siesta' | 'nocturno' }) {
         const { data: result, error } = await supabase
             .from('sleep_logs').insert([data]).select();
         return { data: result, error };
@@ -239,3 +242,6 @@ export const dbHelpers = {
         return { error };
     }
 };
+
+export type RemoteDatabase = typeof remoteDb;
+export const dbHelpers = isDemo ? demoDb : remoteDb;

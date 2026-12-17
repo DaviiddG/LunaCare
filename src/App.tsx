@@ -1,64 +1,42 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
-import { AppLayout } from './components/layout/AppLayout';
-import { ProtectedRoute } from './components/layout/ProtectedRoute';
-import { Dashboard } from './pages/Dashboard';
-import { DietPage } from './pages/DietPage';
-import { BottlePage } from './pages/BottlePage';
-import { DiapersPage } from './pages/DiapersPage';
-import { SleepPage } from './pages/SleepPage';
-import { SolidsPage } from './pages/SolidsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { HistoryPage } from './pages/HistoryPage';
-import { AddBabyPage } from './pages/AddBabyPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { AuthProvider } from './contexts/AuthContext';
-import { BabiesProvider } from './contexts/BabiesContext';
+import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom'
+import { AppLayout } from './components/layout/AppLayout'
+import { ProtectedRoute } from './components/layout/ProtectedRoute'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { AuthProvider } from './contexts/AuthContext'
+import { BabiesProvider } from './contexts/BabiesContext'
 
 const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
   {
-    path: '/login',
-    element: <LoginPage />,
-  },
-  {
-    path: '/register',
-    element: <RegisterPage />,
-  },
-  {
-    path: '/',
-    element: <ProtectedRoute />, // Protects all children below
+    element: <ProtectedRoute />,
     children: [
       {
         path: '/',
-        element: (
-          <BabiesProvider>
-            <AppLayout />
-          </BabiesProvider>
-        ),
+        element: <BabiesProvider><AppLayout /></BabiesProvider>,
+        hydrateFallbackElement: <main className="lc-state" role="status">Abriendo LunaCare…</main>,
+        errorElement: <main className="lc-state"><p>No pudimos abrir esta pantalla.</p><Link to="/">Volver al inicio</Link></main>,
         children: [
-          { index: true, element: <Dashboard /> },
-          { path: 'diet', element: <DietPage /> },
-          { path: 'bottle', element: <BottlePage /> },
-          { path: 'diapers', element: <DiapersPage /> },
-          { path: 'sleep', element: <SleepPage /> },
-          { path: 'solids', element: <SolidsPage /> },
-          { path: 'reports', element: <ReportsPage /> },
-          { path: 'history', element: <HistoryPage /> },
-          { path: 'add-baby', element: <AddBabyPage /> },
-          { path: 'settings', element: <SettingsPage /> },
+          { index: true, lazy: async () => ({ Component: (await import('./pages/Dashboard')).Dashboard }) },
+          { path: 'diet', lazy: async () => ({ Component: (await import('./pages/DietPage')).DietPage }) },
+          { path: 'bottle', lazy: async () => ({ Component: (await import('./pages/BottlePage')).BottlePage }) },
+          { path: 'diapers', lazy: async () => ({ Component: (await import('./pages/DiapersPage')).DiapersPage }) },
+          { path: 'sleep', lazy: async () => ({ Component: (await import('./pages/SleepPage')).SleepPage }) },
+          { path: 'solids', lazy: async () => ({ Component: (await import('./pages/SolidsPage')).SolidsPage }) },
+          { path: 'reports', lazy: async () => ({ Component: (await import('./pages/ReportsPage')).ReportsPage }) },
+          { path: 'history', lazy: async () => ({ Component: (await import('./pages/HistoryPage')).HistoryPage }) },
+          { path: 'add-baby', lazy: async () => ({ Component: (await import('./pages/AddBabyPage')).AddBabyPage }) },
+          { path: 'settings', lazy: async () => ({ Component: (await import('./pages/SettingsPage')).SettingsPage }) },
         ],
-      }
+      },
     ],
   },
-]);
+  { path: '*', element: <main className="lc-state"><p>No encontramos esa pantalla.</p><Link to="/">Ir al inicio</Link></main> },
+])
 
 function App() {
-  return (
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
-  );
+  return <AuthProvider><RouterProvider router={router} /></AuthProvider>
 }
 
-export default App;
+export default App

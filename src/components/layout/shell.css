@@ -1,0 +1,107 @@
+:root {
+  --canvas: #f8f8fd;
+  --ink: #292644;
+  --accent: #6854c6;
+  --muted: #69677e;
+  --wash: #f0ecff;
+  --line: #e6e5f0;
+  --card: #fff;
+  --danger: #a03550;
+  --display: 'Nunito Variable', 'Plus Jakarta Sans', sans-serif;
+  --body: 'Plus Jakarta Sans', sans-serif;
+  --width: min(1160px, 91%);
+}
+:root.dark {
+  color-scheme: dark;
+  --canvas: #171626;
+  --ink: #f6f4ff;
+  --card: #232238;
+  --accent: #c4b7ff;
+  --muted: #b1adc9;
+  --wash: #383255;
+  --line: #38364d;
+  --danger: #ffb5c9;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+:where(button, a) { touch-action: manipulation }
+button:disabled { cursor: not-allowed }
+.lc-shell, .lc-state, .lc-auth, .lc-dialog {
+  color: var(--ink);
+  font: 500 14px/1.5 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.lc-shell,.lc-state { background: var(--canvas); min-height: 100dvh }
+.lc-state { display: grid; place-content: center; gap: 16px; text-align: center }
+.lc-brand { display: inline-flex; align-items: center; font: 900 27px/1 var(--display); letter-spacing: -1.25px }
+.lc-brand img { margin-right: 8px }
+.lc-brand span { color: var(--accent) }
+.lc-header { background: var(--card); border-bottom: 1px solid var(--line) }
+.lc-bar,.lc-content { margin: auto; width: var(--width) }
+.lc-bar,.lc-nav,.lc-tools,.lc-mode,.lc-nav > *,.lc-button,.lc-round,.lc-text { display: flex; align-items: center }
+.lc-bar { min-height: 80px; justify-content: space-between; gap: 24px }
+.lc-bar > a { display: flex }
+.lc-nav { gap: 5px }
+.lc-nav > *,.lc-tools button { justify-content: center; transition: background-color .18s, color .18s }
+.lc-nav > * { gap: 8px; padding: 0 17px; font-weight: 700; min-height: 42px; color: var(--muted); border-radius: 14px }
+.lc-nav svg { width: 19px; height: 19px }
+.lc-nav a:hover, .lc-tools button:hover, .lc-round:hover { background-color: var(--canvas); color: var(--accent) }
+.lc-nav a.active { background: var(--wash); color: var(--accent) }
+.lc-nav .lc-chat { order: 1; margin-left: 12px; color: white; background: #6854c6; border-radius: 22px; padding: 0 20px }
+.lc-chat:hover,.lc-button:hover { background: #5441b1 }
+.lc-chat svg { fill: #d3c5ff }
+.lc-tools { gap: 4px }
+.lc-round { position: relative; width: 40px; height: 40px; border-radius: 50%; justify-content: center; color: var(--muted) }
+.lc-round i { position: absolute; top: 8px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: #f57086; border: 1.5px solid var(--card) }
+.lc-mode { margin-left: 6px; padding: 0 12px; border-radius: 24px; border: 1px solid var(--line); height: 40px; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 700 }
+.lc-content { padding: 30px 0 56px }
+.lc-button { background: #6854c6; color: white; border-radius: 14px; padding: 0 20px; min-height: 46px; justify-content: center; gap: 10px; font-weight: 700; transition: background-color .2s }
+.lc-button:disabled { opacity: .65 }
+.lc-text { min-height: 40px; gap: 6px; color: var(--accent); font-size: 13px; font-weight: 700 }
+.lc-text:hover { text-decoration: underline; text-underline-offset: 4px }
+.lc-card { background: var(--card); border-radius: 20px; border: 1px solid var(--line); padding: 20px 24px; min-width: 0 }
+.lc-title { font: 800 22px/1.25 var(--display); letter-spacing: -.65px }
+.lc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.lc-quiet { color: var(--muted); padding: 24px 0; line-height: 1.7 }
+.lc-dialog { width: min(420px, 92vw); max-height: 85dvh; margin: auto; padding: 20px 24px 24px; border-radius: 24px; background: var(--card); border: 1px solid var(--line) }
+.lc-dialog::backdrop { background: #1a153f55; backdrop-filter: blur(4px) }
+body:has(dialog[open]) { overflow: hidden }
+.lc-dialog h2 { font: 800 23px/1.2 var(--display); letter-spacing: -.6px }
+.lc-options { display: grid; margin: 12px 0; gap: 4px }
+.lc-options > button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 48px; text-align: left; border-radius: 12px; overflow-wrap: anywhere; font-weight: 700 }
+.lc-options button:hover,.lc-options [aria-pressed=true] { background-color: var(--wash); color: var(--accent) }
+.lc-options img { border-radius: 50%; width: 40px; height: 40px; object-fit: cover }
+.lc-options svg { flex-shrink: 0 }
+.lc-options small { font-weight: 500; color: var(--muted); display: block; font-size: 12px }
+@media(max-width:1050px) {
+  .lc-nav > * { padding: 0 12px }
+  .lc-bar { gap: 10px }
+  .lc-nav .lc-chat { margin-left: 3px }
+  .lc-brand { font-size: 24px }
+}
+@media(max-width:910px) {
+  .lc-bar { min-height: 66px }
+  .lc-content { padding-top: 20px; padding-bottom: calc(110px + env(safe-area-inset-bottom)) }
+  .lc-nav { position: fixed; bottom: 0; left: 0; right: 0; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); gap: 0; z-index: 40; background: var(--card); border-top: 1px solid var(--line); justify-content: space-evenly }
+  .lc-nav > * { flex-direction: column; padding: 0; min-width: 0; width: 19%; max-width: 92px; min-height: 54px; gap: 4px; font-size: 11px }
+  .lc-nav svg { width: 22px; height: 22px }
+  .lc-nav .lc-chat { order: 0; margin: 0; padding: 0; width: 17%; max-width: 64px; border-radius: 18px }
+  .lc-tools { gap: 0 }
+  .lc-brand img { width: 33px; margin-right: 5px }
+}
+@media(max-width:600px) {
+  :root { --width: calc(100% - 32px) }
+  .lc-title { font-size: 20px }
+  .lc-card { padding: 16px }
+  .lc-content { padding-top: 16px }
+  .lc-brand { font-size: 22px }
+  .lc-mode { margin-left: 2px; padding: 0 9px; gap: 4px; font-size: 12px }
+}
+@media(max-width:370px) {
+  .lc-mode svg { display: none }
+  .lc-bar { gap: 4px }
+  .lc-brand img { width: 28px }
+  .lc-brand { font-size: 20px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::after,*::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+}

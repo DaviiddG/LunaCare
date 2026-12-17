@@ -1,73 +1,44 @@
-# React + TypeScript + Vite
+# LunaCare
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Diario de cuidados del bebé en español, construido con React, TypeScript y Vite.
 
-Currently, two official plugins are available:
+## Abrir en este equipo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Con Node.js 22.20 o posterior, abre la carpeta del proyecto y ejecuta `npm ci` si es una instalación nueva. Con las dependencias instaladas, `npm start` abre [LunaCare](http://127.0.0.1:5173/) en el navegador. Mantén el proceso abierto. Usa siempre la misma dirección, puerto y perfil del navegador para acceder a los mismos datos locales.
 
-## React Compiler
+## Elegir un modo
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Abrir mi diario local** crea un diario en este navegador. Sincronización en la nube desactivada. En Ajustes puedes descargar los perfiles, fotos y registros como JSON. Guarda el archivo en un lugar privado. La aplicación aún no importa copias de respaldo.
+- **Probar con datos de ejemplo** abre una familia ficticia. Ajustes permite restablecer la demo sin afectar al diario local.
+- **Inicia sesión** utiliza el proyecto de Supabase configurado. El diario local y la demo se mantienen separados de la cuenta.
 
-## Expanding the ESLint configuration
+En los modos locales, cualquier persona con acceso al mismo perfil del navegador puede abrir el diario. Al borrar el almacenamiento del sitio se pierden esos registros. Los datos de la cuenta se gestionan en Supabase.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Uso diario
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Toca el nombre del bebé para cambiar de perfil. Puedes registrar sueño, lactancia, biberón, pañales y sólidos. En el registro manual del sueño selecciona la fecha de despertar. Si el inicio es posterior a la hora final, LunaCare usa la noche anterior. El resumen divide los intervalos por días locales y evita sumar dos veces los minutos coincidentes.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+El historial muestra las cinco categorías del panel y permite filtrarlas. Reportes permite revisar semanas y meses anteriores. En Luna, prueba «Resumen de hoy» o «Fórmula 90 ml». Cada propuesta requiere confirmación para guardarse.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Clima para el paseo
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Elige una ciudad para consultar la temperatura, la probabilidad de precipitación y las seis horas siguientes. La demo empieza en Bogotá. En otros modos no se consulta el clima hasta elegir ciudad. El buscador envía el texto al servicio de geocodificación y el pronóstico utiliza las coordenadas de la ciudad. No se solicita ubicación precisa ni se adjuntan registros del bebé. Puedes quitar la ciudad desde el selector.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+La API pública de [Open-Meteo](https://open-meteo.com/en/terms) admite uso gratuito no comercial sujeto a sus límites, sin clave. Revisa las condiciones antes de darle un uso comercial. Los datos de [Open-Meteo](https://open-meteo.com/) y [GeoNames](https://www.geonames.org/) se muestran bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), con temperaturas redondeadas y descripción en español.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Servicios opcionales
+
+La copia de código no contiene secretos. La demo, el diario local y el clima funcionan sin variables de entorno.
+
+Para conectar otra instalación a una base ya configurada de LunaCare, toma como plantilla `.env.example` y usa un archivo `.env.local` excluido de Git. El cliente solo necesita `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. Usa una clave pública con las políticas por usuario habilitadas. Este repositorio presupone las tablas y permisos de la instalación existente. Las nuevas fotos se reducen y guardan con el perfil. Las imágenes anteriores conservan sus URL.
+
+El servidor lee `LUNACARE_GEMINI_KEY` desde `.env.local` en desarrollo y desde los secretos de Vercel en producción. Usa un proyecto de Google AI Studio de nivel gratuito sin facturación. Las claves anteriores `GEMINI_API_KEY` y `VITE_GEMINI_API_KEY` se ignoran. Al superar la cuota, la bitácora sigue disponible y el chat no intenta usar otro proyecto.
+
+La función [`/api/chat`](api/chat.ts) verifica una sesión de Supabase y está disponible en desarrollo, en la vista previa local y en Vercel. Un alojamiento exclusivamente estático no sirve ese endpoint. En una cuenta, «Preguntar a Gemini» envía la pregunta, el adjunto opcional y preferencias de tono a Gemini 3.5 Flash-Lite. No adjunta automáticamente la bitácora ni el historial. Google puede revisar el contenido en el [nivel gratuito](https://ai.google.dev/gemini-api/terms). Usa preguntas generales y evita datos privados, datos de salud e imágenes de personas.
+
+## Verificar
+
+- `npm test` ejecuta las pruebas automáticas con Node.js.
+- `npm run lint` revisa el código.
+- `npm run build` comprueba TypeScript y genera la aplicación en `dist`.
+- `npm run preview -- --host 127.0.0.1` sirve la compilación. Tras una primera carga completa, la versión compilada conserva los recursos para abrir el diario local sin red. El clima y las consultas remotas sí requieren conexión.

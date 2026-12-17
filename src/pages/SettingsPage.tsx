@@ -1,14 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { ArrowLeft, Plus, Download, LogOut, ChevronDown, Pencil } from 'lucide-react';
+import { format } from 'date-fns';
+import { useBabies } from '../hooks/useBabies';
+import { isDemo, isLocal, exitDemo, preferences, saveDemoName, resetDemo } from '../lib/demo';
+import { downloadLocalRecords } from '../lib/demoDb';
+import { compactAvatar } from '../lib/avatar';
 import { supabase } from '../lib/supabase';
 import { dbHelpers } from '../lib/db';
 import { useAuth } from '../hooks/useAuth';
-import { useCallback } from 'react';
 import type { Baby } from '../contexts/BabiesContext';
 import { useNavigate } from 'react-router-dom';
+import { Dialog } from '../components/JournalUI';
 import { AnimatedThemeToggler } from '../components/AnimatedThemeToggler';
 import { babyAvatarUrl, getBabyAvatarUrl } from '../lib/utils';
-
-const today = new Date().toISOString().split('T')[0];
 
 type BabyForm = {
     id: string;
@@ -25,176 +29,151 @@ type BabyForm = {
     imagePreview: string | null;
 };
 
+function babyForm(baby: Baby): BabyForm {
+    return {
+        ...baby,
+        weight: baby.weight ? String(baby.weight) : '',
+        height: baby.height ? String(baby.height) : '',
+        gender: baby.gender || '', avatar_url: baby.avatar_url || '',
+        saved: false, saving: false, expanded: false, imagePreview: null, imageFile: null,
+    };
+}
+
 export function SettingsPage() {
     const { user } = useAuth();
+    const { babies: profiles, loading, error, fetchBabies } = useBabies();
     const navigate = useNavigate();
-    const [isLoading, setIsLoading] = useState(true);
-    const [babies, setBabies] = useState<BabyForm[]>([]);
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const [drafts, setDrafts] = useState<Record<string, BabyForm>>({});
+    const babies = profiles.map(profile => drafts[profile.id] ?? babyForm(profile));
     const [isEditingProfile, setIsEditingProfile] = useState(false);
-    const [profileName, setProfileName] = useState('');
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [profileName, setProfileName] = useState<string>(user?.user_metadata?.full_name || 'Mi familia');
     const [babyToDelete, setBabyToDelete] = useState<BabyForm | null>(null);
+    const [deleting, setDeleting] = useState(false);
+    const [message, setMessage] = useState('');
 
-    const fetchBabies = useCallback(async () => {
-        setIsLoading(true);
-        const { data } = await dbHelpers.getAllBabyProfiles(user!.id);
-        if (data) {
-            setBabies(data.map((b: Baby) => ({
-                id: b.id,
-                name: b.name || '',
-                birth_date: b.birth_date || '',
-                weight: b.weight?.toString() || '',
-                height: b.height?.toString() || '',
-                gender: b.gender || '',
-                expanded: false,
-                saving: false,
-                saved: false,
-                avatar_url: b.avatar_url || '',
-                imageFile: null,
-                imagePreview: null,
-            })));
-        }
-        setIsLoading(false);
-    }, [user]);
-
-    useEffect(() => {
-        if (user) {
-            setProfileName(user.user_metadata?.full_name || 'Padre/Madre');
-            fetchBabies();
-        }
-    }, [user, fetchBabies]);
-
-    const toggleExpand = (id: string) => {
-        setBabies(prev => prev.map(b => b.id === id ? { ...b, expanded: !b.expanded } : b));
+    const editBaby = (baby: BabyForm, fields: Partial<BabyForm>) => {
+        setDrafts(prev => ({ ...prev, [baby.id]: { ...(prev[baby.id] ?? baby), ...fields } }));
     };
 
-    const handleFileChange = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = (baby: BabyForm, e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
             const reader = new FileReader();
-            reader.onloadend = () => {
-                setBabies(prev => prev.map(b => b.id === id ? { ...b, imageFile: file, imagePreview: reader.result as string, saved: false } : b));
-            };
+            reader.onload = () => editBaby(baby, { imageFile: file, imagePreview: String(reader.result), saved: false });
             reader.readAsDataURL(file);
         }
     };
 
-    const updateBabyField = (id: string, field: string, value: string) => {
-        setBabies(prev => prev.map(b => b.id === id ? { ...b, [field]: value, saved: false } : b));
-    };
-
     const saveBaby = async (baby: BabyForm) => {
-        if (!user) return;
-        setBabies(prev => prev.map(b => b.id === baby.id ? { ...b, saving: true } : b));
-
-        let avatar_url = baby.avatar_url;
-
-        if (baby.imageFile) {
-            const fileExt = baby.imageFile.name.split('.').pop();
-            const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-            const { error: uploadError } = await supabase.storage
-                .from('avatars')
-                .upload(fileName, baby.imageFile);
-
-            if (!uploadError) {
-                const { data: { publicUrl } } = supabase.storage
-                    .from('avatars')
-                    .getPublicUrl(fileName);
-                avatar_url = publicUrl;
-            }
+        if (!user || baby.saving) return;
+        if (!baby.name.trim() || !baby.birth_date || baby.birth_date > today || Number(baby.weight) < 0 || Number(baby.height) < 0) {
+            setMessage('Revisa el nombre, la fecha de nacimiento y las medidas del bebé.');
+            return;
         }
-
-        const { error } = await dbHelpers.upsertBabyProfile({
-            id: baby.id,
-            user_id: user.id,
-            name: baby.name,
-            birth_date: baby.birth_date,
-            weight: parseFloat(baby.weight) || 0,
-            height: parseFloat(baby.height) || 0,
-            gender: baby.gender,
-            avatar_url: avatar_url,
-        });
-
-        setBabies(prev => prev.map(b =>
-            b.id === baby.id ? { ...b, saving: false, saved: !error, avatar_url: avatar_url, imageFile: null, imagePreview: null } : b
-        ));
-
-        window.dispatchEvent(new CustomEvent('luna-action-completed'));
-    };
-
-    const handleDeleteClick = (baby: BabyForm) => {
-        setBabyToDelete(baby);
-        setShowDeleteModal(true);
+        setMessage('');
+        editBaby(baby, { saving: true });
+        try {
+            const avatar_url = baby.imageFile ? await compactAvatar(baby.imageFile) : baby.avatar_url;
+            const { error } = await dbHelpers.upsertBabyProfile({
+                id: baby.id, user_id: user.id, name: baby.name.trim(), birth_date: baby.birth_date,
+                weight: Number(baby.weight), height: Number(baby.height), gender: baby.gender, avatar_url,
+            });
+            if (error) {
+                setMessage(error.code === 'LOCAL' ? error.message : 'No pudimos guardar el perfil. Revisa tu conexión.');
+                return;
+            }
+            editBaby(baby, { saved: true, avatar_url, imageFile: null, imagePreview: null });
+            await fetchBabies();
+        } catch {
+            setMessage('No pudimos guardar los cambios. Comprueba la foto e inténtalo de nuevo.');
+        } finally {
+            editBaby(baby, { saving: false });
+        }
     };
 
     const confirmDelete = async () => {
-        if (!babyToDelete || !user) return;
-
-        await dbHelpers.deleteBabyProfile(babyToDelete.id, user.id);
-        setShowDeleteModal(false);
+        if (!babyToDelete || !user || deleting) return;
+        setDeleting(true);
+        setMessage('');
+        const { error } = await dbHelpers.deleteBabyProfile(babyToDelete.id, user.id).catch(() => ({ error: true }));
+        setDeleting(false);
         setBabyToDelete(null);
-        fetchBabies();
-        window.dispatchEvent(new CustomEvent('luna-action-completed'));
+        if (error) return setMessage('No pudimos eliminar el perfil. Inténtalo de nuevo.');
+        await fetchBabies();
     };
 
-
-
     const handleLogout = async () => {
-        localStorage.setItem('theme', 'light');
+        if (isDemo) return exitDemo();
+        const { error } = await supabase.auth.signOut();
+        if (error) return setMessage('No pudimos cerrar la sesión. Inténtalo de nuevo.');
+        preferences.setItem('theme', 'light');
+        for (const key of ['luna_icon', 'luna_profile', 'luna_frequency', 'luna_voice']) preferences.removeItem(key);
         document.documentElement.classList.remove('dark');
         document.documentElement.removeAttribute('data-role');
-        await supabase.auth.signOut();
         navigate('/login');
     };
 
     const saveProfile = async () => {
-        if (!user) return;
-        setIsEditingProfile(false);
-        await supabase.auth.updateUser({ data: { full_name: profileName } });
+        if (!user || !profileName.trim()) return;
+        setMessage('');
+        try {
+            if (isDemo) saveDemoName(profileName);
+            else {
+                const { error } = await supabase.auth.updateUser({ data: { full_name: profileName.trim() } });
+                if (error) throw error;
+            }
+            setIsEditingProfile(false);
+        } catch {
+            setMessage('No pudimos guardar el nombre. Inténtalo de nuevo.');
+        }
     };
 
-    if (isLoading) return (
-        <div className="flex items-center justify-center min-h-[60vh] text-slate-500">
-            Cargando configuración...
-        </div>
-    );
+    if (loading) return <p role="status" className="p-8 text-center">Cargando configuración…</p>;
 
     return (
-        <div className="bg-[#fbfaff] dark:bg-[#191022] text-slate-900 dark:text-slate-100 min-h-screen pb-24 font-['Plus_Jakarta_Sans',sans-serif]">
-            {/* Header Navigation */}
-            <header className="sticky top-0 z-50 bg-[#fbfaff]/80 dark:bg-[#191022]/80 backdrop-blur-md px-4 py-4 flex items-center justify-center border-b border-[#8c2bee]/10">
-                <h1 className="text-lg font-bold tracking-tight">Configuración</h1>
-            </header>
-
-            <main className="max-w-md mx-auto px-4 pt-6 space-y-6">
+        <div className="bg-[#f8f8fd] dark:bg-[#13131f] text-[#292644] dark:text-slate-100 min-h-screen pb-28 font-['Plus_Jakarta_Sans',sans-serif]">
+            <main className="max-w-xl mx-auto px-4 pt-5 space-y-5">
+                <header>
+                    <button className="inline-flex h-11 items-center gap-2 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline"
+                        onClick={() => navigate('/')}>
+                        <ArrowLeft size={18} aria-hidden="true" /> Volver al inicio
+                    </button>
+                    <h1 className="text-[26px] font-bold tracking-tight">Configuración</h1>
+                </header>
+                {(message || error) && <div role="alert" className="sticky top-2 z-10 p-3 rounded-xl bg-red-50 text-sm text-red-800">
+                    {message || error}
+                    {error && <button className="ml-2 font-bold underline" onClick={fetchBabies}>Reintentar</button>}
+                </div>}
                 {/* Parent Profile Section */}
-                <section className="bg-white dark:bg-slate-900/50 p-4 rounded-xl ios-shadow border border-[#8c2bee]/5" style={{ boxShadow: '0 2px 12px -2px rgba(140, 43, 238, 0.08)' }}>
+                <section className="bg-white dark:bg-slate-900/50 p-4 rounded-[20px] shadow-sm">
                     <div className="flex items-center gap-4">
                         <div className="relative">
-                            <div className="w-20 h-20 rounded-full bg-[#8c2bee]/10 flex items-center justify-center overflow-hidden border-2 border-[#8c2bee]/20">
-                                <span className="text-[#8c2bee] font-bold text-3xl">{profileName.charAt(0).toUpperCase()}</span>
+                            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-[#6854c6]/10 flex items-center justify-center overflow-hidden border-2 border-[#6854c6]/20">
+                                <span className="text-[#6854c6] dark:text-violet-300 font-bold text-3xl">{profileName.charAt(0).toUpperCase()}</span>
                             </div>
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0 break-words">
                             {isEditingProfile ? (
                                 <input
                                     type="text"
-                                    value={profileName}
+                                    aria-label="Nombre"
+                                    value={profileName} maxLength={80}
                                     onChange={(e) => setProfileName(e.target.value)}
-                                    className="w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1 rounded text-xl font-bold leading-tight outline-none focus:ring-2 focus:ring-[#8c2bee]"
+                                    className="w-full bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white px-2 py-1 rounded text-xl font-bold leading-tight outline-none focus:ring-2 focus:ring-[#6854c6]"
                                     autoFocus
                                 />
                             ) : (
                                 <h2 className="text-xl font-bold leading-tight">{profileName}</h2>
                             )}
-                            <p className="text-slate-500 dark:text-slate-400 text-sm">{user?.email}</p>
+                            <p className="text-slate-500 dark:text-slate-300 text-sm">{isLocal ? 'Modo local' : isDemo ? 'Demo' : user?.email}</p>
                         </div>
                         {isEditingProfile ? (
-                            <button onClick={saveProfile} className="bg-[#8c2bee] text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#8c2bee]/90 transition-colors">
+                            <button onClick={saveProfile} disabled={!profileName.trim()} className="bg-[#6854c6] text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#6854c6]/90 transition-colors">
                                 Guardar
                             </button>
                         ) : (
-                            <button onClick={() => setIsEditingProfile(true)} className="bg-[#8c2bee]/10 text-[#8c2bee] px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#8c2bee]/20 transition-colors">
+                            <button onClick={() => setIsEditingProfile(true)} className="bg-[#6854c6]/10 text-[#6854c6] dark:text-violet-300 px-4 py-2 rounded-lg text-sm font-bold hover:bg-[#6854c6]/20 transition-colors">
                                 Editar
                             </button>
                         )}
@@ -203,32 +182,42 @@ export function SettingsPage() {
 
                 {/* Baby Profile Management */}
                 <section>
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1 mb-2 ml-1">Mi Familia</h3>
-                    <div className="bg-white dark:bg-slate-900/50 rounded-xl ios-shadow border border-[#8c2bee]/5 overflow-hidden" style={{ boxShadow: '0 2px 12px -2px rgba(140, 43, 238, 0.08)' }}>
+                    <div className="flex justify-between items-center mb-1">
+                        <h2 className="font-bold text-base">Perfiles de bebé</h2>
+                        <button className="inline-flex items-center gap-1 h-11 text-sm font-semibold text-[#6854c6] dark:text-violet-300 hover:underline" onClick={() => navigate('/add-baby')}>
+                            <Plus aria-hidden="true" size={17} /> Añadir bebé
+                        </button>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900/50 rounded-[20px] shadow-sm overflow-hidden">
                         {babies.map((baby) => (
                             <div key={baby.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
                                 <div
+                                    role="button" tabIndex={0} aria-expanded={baby.expanded}
+                                    onKeyDown={event => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            editBaby(baby, { expanded: !baby.expanded });
+                                        }
+                                    }}
                                     className="flex items-center p-4 gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
-                                    onClick={() => toggleExpand(baby.id)}
+                                    onClick={() => editBaby(baby, { expanded: !baby.expanded })}
                                 >
                                     <div className="w-12 h-12 rounded-lg bg-[#a8e6cf]/20 flex items-center justify-center overflow-hidden">
-                                        <img 
-                                            src={getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)} 
-                                            alt="Avatar" 
-                                            className="w-full h-full object-cover" 
+                                        <img
+                                            src={getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)}
+                                            alt="Avatar"
+                                            className="w-full h-full object-cover"
                                             onError={(e) => {
                                                 e.currentTarget.onerror = null;
                                                 e.currentTarget.src = babyAvatarUrl(baby.name, baby.gender);
                                             }}
                                         />
                                     </div>
-                                    <div className="flex-1">
+                                    <div className="flex-1 min-w-0 break-words">
                                         <p className="font-semibold text-slate-900 dark:text-slate-100">Perfil de {baby.name || 'Bebé'}</p>
-                                        <p className="text-xs text-slate-500">{baby.gender === 'niño' ? 'Niño' : baby.gender === 'niña' ? 'Niña' : 'Bebé'}</p>
+                                        <p className="text-xs text-slate-500 dark:text-slate-300">{baby.gender === 'niño' ? 'Niño' : baby.gender === 'niña' ? 'Niña' : 'Bebé'}</p>
                                     </div>
-                                    <span className="material-symbols-outlined text-slate-300">
-                                        {baby.expanded ? 'expand_less' : 'chevron_right'}
-                                    </span>
+                                    <ChevronDown size={20} aria-hidden="true" className={baby.expanded ? 'rotate-180' : ''} />
                                 </div>
                                 {baby.expanded && (
                                     <div className="p-4 bg-slate-50 dark:bg-slate-800/30 space-y-4">
@@ -236,19 +225,20 @@ export function SettingsPage() {
                                             <div className="relative">
                                                 <input
                                                     type="file"
-                                                    accept="image/*"
+                                                    aria-label="Foto del bebé"
+                                                    accept="image/png,image/jpeg,image/webp"
                                                     className="hidden"
                                                     id={`file-upload-${baby.id}`}
-                                                    onChange={(e) => handleFileChange(baby.id, e)}
+                                                    onChange={(e) => handleFileChange(baby, e)}
                                                 />
                                                 <div
                                                     onClick={() => document.getElementById(`file-upload-${baby.id}`)?.click()}
                                                     className="w-24 h-24 rounded-full bg-slate-100 dark:bg-slate-800 border-4 border-white dark:border-slate-700 shadow-md flex items-center justify-center overflow-hidden cursor-pointer group hover:opacity-90 transition-opacity"
                                                 >
-                                                    <img 
-                                                        src={baby.imagePreview || getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)} 
-                                                        alt="Preview" 
-                                                        className="w-full h-full object-cover" 
+                                                    <img
+                                                        src={baby.imagePreview || getBabyAvatarUrl(baby.avatar_url, baby.name, baby.gender)}
+                                                        alt="Vista previa"
+                                                        className="w-full h-full object-cover"
                                                         onError={(e) => {
                                                             e.currentTarget.onerror = null;
                                                             e.currentTarget.src = babyAvatarUrl(baby.name, baby.gender);
@@ -257,62 +247,64 @@ export function SettingsPage() {
                                                 </div>
                                                 <button
                                                     onClick={() => document.getElementById(`file-upload-${baby.id}`)?.click()}
-                                                    className="absolute bottom-0 right-0 bg-[#8c2bee] text-white w-8 h-8 rounded-full border-4 border-white dark:border-slate-800 flex items-center justify-center shadow-lg active:scale-90 transition-transform"
+                                                    aria-label="Cambiar foto del bebé"
+                                                    className="absolute bottom-0 right-0 bg-[#6854c6] text-white w-8 h-8 rounded-full border-4 border-white dark:border-slate-800 flex items-center justify-center shadow-lg active:scale-90 transition-transform"
                                                 >
-                                                    <span className="material-symbols-rounded text-sm">edit</span>
+                                                    <Pencil size={14} />
                                                 </button>
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="text-xs font-semibold text-slate-500 mb-1 block">Nombre</label>
+                                            <label htmlFor={"name-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Nombre</label>
                                             <input
                                                 type="text"
-                                                value={baby.name}
-                                                onChange={e => updateBabyField(baby.id, 'name', e.target.value)}
-                                                className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#8c2bee] outline-none"
+                                                id={"name-" + baby.id} value={baby.name}
+                                                onChange={e => editBaby(baby, { name: e.target.value, saved: false })}
+                                                className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                             />
                                         </div>
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div>
-                                                <label className="text-xs font-semibold text-slate-500 mb-1 block">Fecha de Nacimiento</label>
+                                                <label htmlFor={"birth_date-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Fecha de nacimiento</label>
                                                 <input
                                                     type="date"
-                                                    value={baby.birth_date}
+                                                    id={"birth_date-" + baby.id} value={baby.birth_date}
                                                     max={today}
-                                                    onChange={e => updateBabyField(baby.id, 'birth_date', e.target.value)}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#8c2bee] outline-none"
+                                                    onChange={e => editBaby(baby, { birth_date: e.target.value, saved: false })}
+                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-xs font-semibold text-slate-500 mb-1 block">Género</label>
+                                                <label htmlFor={"gender-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Género</label>
                                                 <select
-                                                    value={baby.gender}
-                                                    onChange={e => updateBabyField(baby.id, 'gender', e.target.value)}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#8c2bee] outline-none"
+                                                    id={"gender-" + baby.id} value={baby.gender}
+                                                    onChange={e => editBaby(baby, { gender: e.target.value, saved: false })}
+                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                                 >
                                                     <option value="">Seleccionar...</option>
                                                     <option value="niña">Niña</option>
                                                     <option value="niño">Niño</option>
+                                                    <option value="otro">Otro</option>
                                                 </select>
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div>
-                                                <label className="text-xs font-semibold text-slate-500 mb-1 block">Peso (kg)</label>
+                                                <label htmlFor={"weight-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Peso (kg)</label>
                                                 <input
                                                     type="number" step="0.01"
-                                                    value={baby.weight}
-                                                    onChange={e => updateBabyField(baby.id, 'weight', e.target.value)}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#8c2bee] outline-none"
+                                                    id={"weight-" + baby.id} value={baby.weight}
+                                                    onChange={e => editBaby(baby, { weight: e.target.value, saved: false })}
+                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="text-xs font-semibold text-slate-500 mb-1 block">Altura (cm)</label>
+                                                <label htmlFor={"height-" + baby.id} className="text-xs font-semibold text-slate-500 dark:text-slate-300 mb-1 block">Altura (cm)</label>
                                                 <input
                                                     type="number" step="0.1"
-                                                    value={baby.height}
-                                                    onChange={e => updateBabyField(baby.id, 'height', e.target.value)}
-                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#8c2bee] outline-none"
+                                                    id={"height-" + baby.id} value={baby.height}
+                                                    onChange={e => editBaby(baby, { height: e.target.value, saved: false })}
+                                                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-[#6854c6] outline-none"
                                                 />
                                             </div>
                                         </div>
@@ -320,12 +312,12 @@ export function SettingsPage() {
                                             <button
                                                 onClick={() => saveBaby(baby)}
                                                 disabled={baby.saving}
-                                                className="flex-1 bg-[#8c2bee] hover:bg-[#8c2bee]/90 text-white font-bold py-2 rounded-lg text-sm transition-colors"
+                                                className="flex-1 bg-[#6854c6] hover:bg-[#6854c6]/90 text-white font-bold py-2 rounded-lg text-sm transition-colors"
                                             >
-                                                {baby.saving ? 'Guardando...' : baby.saved ? '¡Guardado con éxito!' : 'Guardar Datos'}
+                                                {baby.saving ? 'Guardando...' : baby.saved ? '¡Guardado con éxito!' : 'Guardar datos'}
                                             </button>
                                             <button
-                                                onClick={() => handleDeleteClick(baby)}
+                                                onClick={() => setBabyToDelete(baby)}
                                                 className="px-4 bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold py-2 rounded-lg text-sm transition-colors"
                                             >
                                                 Eliminar
@@ -340,65 +332,61 @@ export function SettingsPage() {
 
                 {/* AI Preferences */}
                 <section>
-                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1 mb-2 ml-1">Ajustes de la App</h3>
-                    <div className="bg-white dark:bg-slate-900/50 rounded-xl ios-shadow border border-[#8c2bee]/5 overflow-hidden" style={{ boxShadow: '0 2px 12px -2px rgba(140, 43, 238, 0.08)' }}>
+                    <h2 className="font-bold text-base mb-3">Aplicación</h2>
+                    <div className="bg-white dark:bg-slate-900/50 rounded-[20px] shadow-sm overflow-hidden">
                         {/* Night Mode Toggle */}
-                        <div className="flex items-center p-4 gap-4 bg-[#8c2bee]/5 text-slate-900 dark:text-slate-100 justify-between">
+                        <div className="flex items-center p-4 gap-4 bg-[#6854c6]/5 text-slate-900 dark:text-slate-100 justify-between">
                             <div>
-                                <p className="font-semibold text-[#8c2bee]">Tema Visual</p>
-                                <p className="text-[10px] text-[#8c2bee]/70">Modo día y noche animado</p>
+                                <p className="font-semibold text-[#6854c6] dark:text-violet-300">Tema visual</p>
+                                <p className="text-xs text-[#69677e] dark:text-slate-300">Alternar entre claro y oscuro</p>
                             </div>
                             <AnimatedThemeToggler className="w-12 h-12 bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700" />
                         </div>
                     </div>
                 </section>
 
-                {/* Logout Button */}
-                <div className="pt-4 pb-8">
-                    <button
-                        onClick={handleLogout}
-                        className="w-full py-4 rounded-xl bg-[#ff8a8a]/10 text-red-500 font-bold hover:bg-[#ff8a8a]/20 transition-colors flex items-center justify-center gap-2"
-                    >
-                        <span className="material-symbols-outlined">logout</span>
-                        Cerrar Sesión
-                    </button>
-                    <p className="text-center text-slate-400 text-xs mt-4">LunaCare v2.4.0 • Hecho con amor para padres</p>
-                </div>
+                {isDemo && <section className="bg-white dark:bg-slate-900 p-5 rounded-[20px] shadow-sm space-y-3">
+                    <h2 className="font-bold">{isLocal ? 'Datos en este navegador' : 'Datos de la demo'}</h2>
+                    <p className="text-sm text-[#69677e] dark:text-slate-300 leading-6">
+                        {isLocal
+                            ? 'Si borras los datos del sitio, perderás tus registros. Puedes descargar los perfiles, fotos, actividades y conversaciones locales en un archivo JSON. Guárdalo en un lugar privado.'
+                            : 'Restablecer la demo elimina solo los cambios de prueba y recupera la familia de ejemplo.'}
+                    </p>
+                    {isLocal
+                        ? <button className="inline-flex items-center gap-2 min-h-11 text-sm text-[#6854c6] dark:text-violet-300 font-bold hover:underline" onClick={() => {
+                            try { downloadLocalRecords(); } catch { setMessage('No pudimos descargar los registros. Revisa el almacenamiento del navegador.'); }
+                        }}>
+                            <Download aria-hidden="true" size={18} /> Descargar datos (JSON)
+                        </button>
+                        : <button className="min-h-11 font-bold text-sm text-[#6854c6] dark:text-violet-300 hover:underline" onClick={() => {
+                            if (window.confirm('¿Restablecer la demo y borrar todos los cambios de prueba?')) resetDemo();
+                        }}>Restablecer demo</button>}
+                </section>}
+                <button
+                    onClick={handleLogout}
+                    className="w-full py-4 rounded-xl bg-rose-100/70 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-200/60 transition-colors flex items-center justify-center gap-2"
+                >
+                    <LogOut aria-hidden="true" size={18} />
+                    {isLocal ? 'Salir del modo local' : isDemo ? 'Salir de la demo' : 'Cerrar sesión'}
+                </button>
             </main>
 
-            {/* Custom Deletion Modal */}
-            {showDeleteModal && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)} />
-                    <div className="relative bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-6 shadow-2xl animate-in zoom-in duration-200">
-                        <div className="flex flex-col items-center text-center">
-                            <div className="w-16 h-16 rounded-full bg-red-50 dark:bg-red-500/10 flex items-center justify-center mb-4">
-                                <span className="material-symbols-outlined text-red-500 text-3xl">delete_forever</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-                                ¿Eliminar perfil?
-                            </h3>
-                            <p className="text-slate-500 dark:text-slate-400 text-sm mb-6 leading-relaxed">
-                                Estás a punto de eliminar el perfil de <span className="font-bold text-slate-700 dark:text-slate-300">{babyToDelete?.name}</span>.
-                                Esta acción es permanente y se borrarán todos sus registros.
-                            </p>
-                            <div className="flex flex-col w-full gap-3">
-                                <button
-                                    onClick={confirmDelete}
-                                    className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-2xl transition-all active:scale-[0.98] shadow-lg shadow-red-500/20"
-                                >
-                                    Sí, eliminar perfil
-                                </button>
-                                <button
-                                    onClick={() => setShowDeleteModal(false)}
-                                    className="w-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold py-4 rounded-2xl transition-all active:scale-[0.98]"
-                                >
-                                    Cancelar
-                                </button>
-                            </div>
-                        </div>
+            {babyToDelete && (
+                <Dialog title="¿Eliminar perfil?" close={() => { if (!deleting) setBabyToDelete(null); }}>
+                    <p className="my-4 leading-6 break-words">
+                        Se eliminarán el perfil de <strong>{babyToDelete.name}</strong> y todos sus registros. Esta acción es permanente.
+                    </p>
+                    <div className="flex gap-2 justify-end flex-wrap">
+                        <button disabled={deleting} onClick={() => setBabyToDelete(null)}
+                            className="px-4 py-3 min-h-11 font-bold rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                            Cancelar
+                        </button>
+                        <button disabled={deleting} onClick={confirmDelete}
+                            className="px-4 py-3 min-h-11 bg-rose-700 hover:bg-rose-800 text-white font-bold rounded-xl">
+                            {deleting ? 'Eliminando…' : 'Sí, eliminar perfil'}
+                        </button>
                     </div>
-                </div>
+                </Dialog>
             )}
         </div>
     );

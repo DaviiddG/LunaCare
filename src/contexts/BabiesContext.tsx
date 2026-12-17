@@ -1,5 +1,8 @@
-import { createContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { BabiesContext } from '../hooks/useBabies';
 import { dbHelpers } from '../lib/db';
+import { isDemo, preferences, selectedBabyKey } from '../lib/demo';
+import { dataKey } from '../lib/demoDb';
 import { useAuth } from '../hooks/useAuth';
 
 export interface Baby {
@@ -14,45 +17,30 @@ export interface Baby {
     created_at?: string;
 }
 
-interface BabiesContextType {
-    babies: Baby[];
-    selectedBaby: Baby | null;
-    setSelectedBaby: (baby: Baby | null) => void;
-    fetchBabies: () => Promise<void>;
-    loading: boolean;
-}
-
-export const BabiesContext = createContext<BabiesContextType | null>(null);
-
 export function BabiesProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
     const [babies, setBabies] = useState<Baby[]>([]);
-    const [selectedBaby, setSelectedBaby] = useState<Baby | null>(() => {
-        // Restore from sessionStorage on first load
-        try {
-            const saved = sessionStorage.getItem('selectedBabyId');
-            return saved ? { id: saved, name: '', birth_date: '', weight: 0, height: 0, gender: '', avatar_url: '', user_id: '' } : null; 
-        } catch {
-            return null;
-        }
-    });
+    const [selectedBaby, setSelectedBaby] = useState<Baby | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     const fetchBabies = useCallback(async () => {
         if (!user) return;
-        const { data } = await dbHelpers.getAllBabyProfiles(user.id);
-        if (data && data.length > 0) {
+        try {
+            const { data, error: loadError } = await dbHelpers.getAllBabyProfiles(user.id);
+            if (loadError || !data) {
+                setError(loadError?.code === 'LOCAL' ? loadError.message : 'No pudimos cargar los perfiles. Revisa tu conexión y vuelve a intentarlo.');
+                return;
+            }
+            const savedId = sessionStorage.getItem(selectedBabyKey);
+            setError(null);
             setBabies(data);
-            setSelectedBaby((prev) => {
-                // Keep same baby if it still exists, otherwise pick first
-                const stillExists = prev ? data.find((b: Baby) => b.id === prev.id) : null;
-                return stillExists || data[0];
-            });
-        } else {
-            setBabies([]);
-            setSelectedBaby(null);
+            setSelectedBaby(prev => data.find((b: Baby) => b.id === (prev?.id ?? savedId)) ?? data[0] ?? null);
+        } catch {
+            setError('No pudimos cargar los perfiles. Vuelve a intentarlo.');
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }, [user]);
 
     useEffect(() => {
@@ -62,19 +50,26 @@ export function BabiesProvider({ children }: { children: ReactNode }) {
             if (user) fetchBabies();
         };
 
+        const onStorage = (event: StorageEvent) => {
+            if (preferences.matches(event, dataKey)) handleRefresh();
+        };
         window.addEventListener('luna-action-completed', handleRefresh);
-        return () => window.removeEventListener('luna-action-completed', handleRefresh);
+        if (isDemo) window.addEventListener('storage', onStorage);
+        return () => {
+            window.removeEventListener('luna-action-completed', handleRefresh);
+            window.removeEventListener('storage', onStorage);
+        };
     }, [user, fetchBabies]);
 
     // Persist selected baby ID to sessionStorage whenever it changes
     useEffect(() => {
         if (selectedBaby?.id) {
-            sessionStorage.setItem('selectedBabyId', selectedBaby.id);
+            sessionStorage.setItem(selectedBabyKey, selectedBaby.id);
         }
     }, [selectedBaby?.id]);
 
     return (
-        <BabiesContext.Provider value={{ babies, selectedBaby, setSelectedBaby, fetchBabies, loading }}>
+        <BabiesContext.Provider value={{ babies, selectedBaby, setSelectedBaby, fetchBabies, loading, error }}>
             {children}
         </BabiesContext.Provider>
     );

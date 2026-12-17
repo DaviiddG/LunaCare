@@ -1,0 +1,131 @@
+.luna-chat-shell {
+  --luna-paper:#f8f8fd;
+  --luna-surface:#fff;
+  --luna-ink:#2d2846;
+  --luna-muted:#605c78;
+  --luna-line:#e4e1f0;
+  --luna-purple:#6854c6;
+  --luna-tint:#efebfb;
+  margin:auto;
+  padding:0;
+  width:min(660px, 94vw);
+  height:min(805px, 92dvh);
+  max-height:100dvh;
+  max-width:100vw;
+  border:0;
+  border-radius:26px;
+  background:var(--luna-paper);
+  color:var(--luna-ink);
+  box-shadow:0 24px 90px #14112240;
+}
+.luna-chat-shell[open] { display:flex; flex-direction:column; }
+.luna-chat-shell::backdrop { background:#221d3e70; backdrop-filter:blur(6px); }
+.dark .luna-chat-shell {
+  --luna-paper:#1c1a2c;
+  --luna-surface:#27263b;
+  --luna-ink:#f5effb;
+  --luna-muted:#c2bbd4;
+  --luna-line:#433d59;
+  --luna-purple:#c2affe;
+  --luna-tint:#352f4d;
+  color-scheme:dark;
+}
+.luna-chat-header { display:flex; gap:12px; align-items:center; padding:16px 24px; border-bottom:1px solid var(--luna-line); flex-shrink:0; }
+.luna-chat-avatar { width:46px; height:46px; border-radius:16px; object-fit:cover; border:1px solid var(--luna-line); }
+.luna-chat-heading { flex:1; min-width:0; }
+.luna-chat-heading h2 { margin:0; font-family:'Nunito Variable', 'Plus Jakarta Sans', sans-serif; font-size:23px; font-weight:700; line-height:1.3; }
+.luna-chat-heading p { color:var(--luna-muted); font-size:12px; display:block; margin:3px 0 0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.luna-chat-icon { border:0; background:transparent; color:var(--luna-muted); width:44px; height:44px; flex-shrink:0; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:background-color 160ms,color 160ms; }
+.luna-chat-icon:hover { background:var(--luna-tint); color:var(--luna-purple); }
+.luna-chat-scroll { flex:1; min-height:100px; overflow-y:auto; overscroll-behavior:contain; padding:20px 28px; scrollbar-width:thin; scrollbar-color:var(--luna-line) transparent; }
+.luna-chat-welcome { max-width:440px; margin:8px auto 20px; text-align:center; }
+.luna-welcome-mark { display:grid; place-items:center; width:62px; height:62px; border-radius:22px; background:var(--luna-tint); color:var(--luna-purple); margin:0 auto 20px; }
+.luna-chat-welcome h3 { font-family:'Nunito Variable', 'Plus Jakarta Sans', sans-serif; font-size:30px; line-height:1.2; font-weight:700; letter-spacing:-.8px; margin:0 0 14px; overflow-wrap:anywhere; }
+.luna-chat-welcome p { margin:0 0 20px; color:var(--luna-muted); font-size:15px; line-height:1.6; }
+.luna-chat-suggestions { display:grid; gap:10px; }
+.luna-chat-suggestions button { border:1px solid var(--luna-line); background:var(--luna-surface); color:var(--luna-ink); padding:14px 16px; display:flex; align-items:center; gap:14px; text-align:left; border-radius:14px; cursor:pointer; transition:transform 160ms,border-color 160ms; }
+.luna-chat-suggestions button:hover { transform:translateY(-2px); border-color:var(--luna-purple); }
+.luna-chat-suggestions button > svg { flex-shrink:0; color:var(--luna-purple); }
+.luna-chat-suggestions button > svg:last-child { margin-left:auto; }
+.luna-chat-suggestions strong { display:block; font-size:14px; font-weight:700; }
+.luna-chat-messages { display:flex; flex-direction:column; gap:24px; }
+.luna-chat-message { max-width:88%; overflow-wrap:anywhere; }
+.luna-chat-message.from-user { margin-left:auto; }
+.luna-message-author { font-size:12px; font-weight:700; color:var(--luna-muted); margin-bottom:6px; }
+.luna-message-bubble { border:1px solid var(--luna-line); background:var(--luna-surface); border-radius:4px 18px 18px; padding:16px 18px; line-height:1.75; font-size:15px; white-space:pre-wrap; }
+.from-user .luna-message-bubble { background:var(--luna-tint); border-color:transparent; border-radius:18px 4px 18px 18px; }
+.from-user .luna-message-author,.from-user time { text-align:right; }
+.luna-chat-message time { display:block; font-size:11px; color:var(--luna-muted); margin:5px 4px 0; }
+.luna-message-image { display:block; max-height:180px; max-width:100%; border-radius:10px; margin-bottom:10px; object-fit:contain; }
+.luna-action-card { background:var(--luna-surface); border:1px solid var(--luna-line); border-left:3px solid var(--luna-purple); padding:20px; border-radius:16px; margin-top:20px; overflow-wrap:anywhere; }
+.luna-action-card h3 { font-size:19px; margin:10px 0 2px; font-weight:700; }
+.luna-action-buttons { margin-top:16px; display:flex; gap:8px; flex-wrap:wrap; }
+.luna-chat-primary,.luna-chat-secondary { min-height:44px; padding:10px 14px; display:inline-flex; align-items:center; justify-content:center; gap:7px; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
+.luna-chat-primary { background:#6854c6; color:#fff; border:1px solid #6854c6; }
+.luna-chat-secondary { color:var(--luna-muted); background:transparent; border:1px solid var(--luna-line); }
+.luna-chat-error { border:1px solid #c66d6d50; background:#c66d6d0c; color:var(--luna-ink); display:flex; gap:10px; padding:14px; border-radius:12px; margin-top:20px; font-size:14px; line-height:1.6; }
+.luna-chat-notice { padding:12px; border:1px solid var(--luna-line); border-radius:10px; font-size:13px; line-height:1.6; color:var(--luna-muted); margin:0 0 18px; }
+.luna-chat-loading { display:flex; align-items:center; gap:10px; justify-content:center; padding:32px; font-size:14px; color:var(--luna-muted); }
+.luna-chat-footer { flex-shrink:0; padding:12px 24px 16px; background:var(--luna-paper); border-top:1px solid var(--luna-line); }
+.luna-chat-quick { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.luna-chat-quick button { display:flex; align-items:center; gap:6px; font-size:12px; min-height:40px; padding:8px 12px; border:1px solid var(--luna-line); background:var(--luna-surface); border-radius:20px; color:var(--luna-muted); cursor:pointer; }
+.luna-composer { display:flex; align-items:center; gap:4px; background:var(--luna-surface); border:1px solid var(--luna-line); border-radius:17px; padding:10px; transition:border-color 160ms,box-shadow 160ms; }
+.luna-composer:focus-within { border-color:var(--luna-purple); box-shadow:0 0 0 3px #a484ca16; }
+.luna-composer textarea { min-width:0; resize:none; width:100%; min-height:48px; max-height:150px; padding:4px 6px; display:block; background:transparent; border:0; outline:none; color:var(--luna-ink); font-size:16px; font-family:inherit; line-height:1.5; }
+.luna-composer textarea::placeholder { color:var(--luna-muted); }
+.luna-chat-send { flex-shrink:0; margin-left:auto; width:44px; height:44px; border-radius:13px; border:0; display:grid; place-items:center; background:#6854c6; color:white; cursor:pointer; transition:transform 150ms,opacity 150ms; }
+.luna-chat-send:active { transform:scale(.96); }
+.luna-chat-footnote { margin:10px 0 0; text-align:center; font-size:11px; line-height:1.5; color:var(--luna-muted); }
+.luna-composer-hint { font-size:13px; color:var(--luna-muted); margin:0 0 10px; }
+.luna-attachment { display:flex; align-items:center; gap:10px; padding:8px; background:var(--luna-tint); border-radius:12px; margin-bottom:10px; font-size:12px; }
+.luna-attachment img { width:44px; height:44px; border-radius:8px; object-fit:cover; }
+.luna-attachment > span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.luna-chat-spin { animation:luna-chat-spin 1s linear infinite; }
+.luna-chat-shell button:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+.luna-chat-shell button:focus-visible { outline:3px solid var(--luna-purple); outline-offset:2px; }
+.luna-chat-shell button:not(:disabled):hover { filter:brightness(.96); }
+.luna-chat-footer .luna-composer-hint { line-height:1.5; color:var(--luna-ink); }
+@keyframes luna-chat-spin { to { transform:rotate(360deg); } }
+@media(max-width:600px) {
+  .luna-chat-shell { height:100dvh; width:100vw; border-radius:0; }
+  .luna-chat-header { padding:calc(12px + env(safe-area-inset-top)) 12px 12px; gap:6px; }
+  .luna-chat-scroll { padding:20px 16px; }
+  .luna-chat-welcome { margin-top:0; }
+  .luna-chat-welcome h3 { font-size:26px; }
+  .luna-chat-footer { padding:10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .luna-chat-message { max-width:94%; }
+}
+@media(max-height:550px) {
+  .luna-chat-shell[open] { height:100dvh; overflow-y:auto; }
+  .luna-chat-footer { padding:8px; }
+  .luna-chat-header { padding:6px 12px; }
+  .luna-chat-footnote { margin-top:4px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .luna-chat-shell * { animation:none!important; transition:none!important; }
+}
+
+
+.luna-settings { position:absolute; inset:0; z-index:5; background:var(--luna-paper); display:flex; flex-direction:column; color:var(--luna-ink); }
+.luna-settings-content { padding:28px; overflow-y:auto; flex:1; min-height:0; }
+.luna-settings fieldset { padding:0; border:0; margin:0 0 28px; }
+.luna-settings legend,.luna-settings-voice > label { font-weight:700; font-size:16px; margin-bottom:12px; display:block; }
+.luna-settings-profiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.luna-settings-profiles label { position:relative; cursor:pointer; }
+.luna-settings-profiles input { position:absolute; opacity:0; width:1px; height:1px; }
+.luna-settings-profiles label > span { display:flex; flex-direction:column; gap:10px; border:1px solid var(--luna-line); padding:18px; border-radius:16px; background:var(--luna-surface); }
+.luna-settings-profiles input:checked + span { border-color:var(--luna-purple); background:var(--luna-tint); }
+.luna-settings-profiles input:focus-visible + span { outline:3px solid var(--luna-purple); outline-offset:3px; }
+.luna-settings-profiles svg { color:var(--luna-purple); }
+.luna-settings strong { font-size:14px; }.luna-settings small { font-size:13px; color:var(--luna-muted); line-height:1.6; display:block; }
+.luna-settings-options { display:grid; gap:10px; }.luna-settings-options label { display:flex; align-items:center; gap:12px; border:1px solid var(--luna-line); border-radius:12px; padding:14px; background:var(--luna-surface); cursor:pointer; }
+.luna-settings-options input { accent-color:var(--luna-purple); width:18px; height:18px; flex-shrink:0; }
+.luna-settings-voice select { background:var(--luna-surface); border:1px solid var(--luna-line); color:var(--luna-ink); border-radius:10px; padding:12px; font-size:16px; margin-right:12px; margin-bottom:12px; }
+.luna-settings-footer { border-top:1px solid var(--luna-line); padding:18px 28px; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; }
+@media(max-width:600px){.luna-settings-content{padding:20px 16px;}.luna-settings-profiles label>span{padding:14px;}.luna-settings-footer{padding:16px 16px calc(16px + env(safe-area-inset-bottom));}}
+
+
+.luna-settings-avatar { display:flex; align-items:center; gap:20px; margin:0 0 28px; }
+.luna-settings-avatar > div { display:flex; gap:8px; flex-wrap:wrap; }
+.luna-settings-avatar img { width:76px; height:76px; object-fit:cover; border-radius:50%; }
+.luna-settings-footer .luna-chat-error { margin:0; }

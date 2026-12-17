@@ -1,3 +1,4 @@
+import { preferences } from '../lib/demo'
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Moon, Sun } from "lucide-react"
 
@@ -35,20 +36,26 @@ export const AnimatedThemeToggler = ({
     const toggleTheme = useCallback(async () => {
         if (!buttonRef.current) return
 
-        await document.startViewTransition(() => {
+        const apply = () => {
             flushSync(() => {
                 const newTheme = !isDark
                 setIsDark(newTheme)
 
                 if (newTheme) {
                     document.documentElement.classList.add("dark")
-                    localStorage.setItem("theme", "dark")
+                    preferences.setItem("theme", "dark")
                 } else {
                     document.documentElement.classList.remove("dark")
-                    localStorage.setItem("theme", "light")
+                    preferences.setItem("theme", "light")
                 }
             })
-        }).ready;
+        }
+        if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            apply()
+            return
+        }
+        await document.startViewTransition(apply).ready
+        if (!buttonRef.current) return
 
         const { top, left, width, height } =
             buttonRef.current.getBoundingClientRect()
@@ -82,7 +89,7 @@ export const AnimatedThemeToggler = ({
             {...props}
         >
             {isDark ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5 text-indigo-500" />}
-            <span className="sr-only">Toggle theme</span>
+            <span className="sr-only">{isDark ? 'Activar modo claro' : 'Activar modo oscuro'}</span>
         </button>
     )
 }

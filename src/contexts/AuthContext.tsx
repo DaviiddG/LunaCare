@@ -1,30 +1,26 @@
-import { createContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AuthContext } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
+import { getDemoUser, isDemo, selectedBabyKey } from '../lib/demo';
 import type { User } from '@supabase/supabase-js';
 
-type AuthContextType = {
-    user: User | null;
-    isLoading: boolean;
-};
-
-export const AuthContext = createContext<AuthContextType>({ user: null, isLoading: true });
-
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-    const [user, setUser] = useState<User | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const [user, setUser] = useState<User | null>(() => isDemo ? getDemoUser() : null);
+    const [isLoading, setIsLoading] = useState(!isDemo);
 
     useEffect(() => {
-        // Check active sessions and sets the user
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            setUser(session?.user ?? null);
-            setIsLoading(false);
-        });
+        if (isDemo) {
+            const refresh = () => setUser(getDemoUser());
+            window.addEventListener('demo-user-updated', refresh);
+            return () => window.removeEventListener('demo-user-updated', refresh);
+        }
 
-        // Listen for changes on auth state (in, out, etc.)
+        // INITIAL_SESSION also covers restoring an existing login.
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
             setUser(session?.user ?? null);
+            setIsLoading(false);
             if (event === 'SIGNED_OUT') {
-                sessionStorage.clear();
+                sessionStorage.removeItem(selectedBabyKey);
             }
         });
 
